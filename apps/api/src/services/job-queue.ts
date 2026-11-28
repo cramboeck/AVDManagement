@@ -31,7 +31,7 @@ let jobStore: DrizzleJobStore | null = null;
 export function getJobQueue(): JobQueue {
   if (!jobQueue) {
     // maxRetriesPerRequest=null verlangt BullMQ fuer blockierende Worker-Verbindungen
-    const redis = new Redis(process.env.REDIS_URL ?? 'redis://localhost:6379', {
+    const redis = new Redis(process.env.REDIS_URL ?? 'redis://127.0.0.1:6379', {
       maxRetriesPerRequest: null,
     });
     redis.on('error', (error: Error) => {

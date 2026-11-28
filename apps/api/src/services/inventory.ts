@@ -46,7 +46,7 @@ async function listTargets(): Promise<SyncTarget[]> {
 
 export function getInventoryService(): InventorySyncService {
   if (!service) {
-    const redis = new Redis(process.env.REDIS_URL ?? 'redis://localhost:6379', { maxRetriesPerRequest: null });
+    const redis = new Redis(process.env.REDIS_URL ?? 'redis://127.0.0.1:6379', { maxRetriesPerRequest: null });
     redis.on('error', (error: Error) => {
       logThrottled('Redis connection error (inventory)', error);
     });

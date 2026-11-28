@@ -649,7 +649,7 @@ die Skripte liefern deshalb kompaktes JSON.
 Integrationstest der Tenant-Isolation des Snapshot-Speichers:
 
 ```powershell
-$env:TEST_DATABASE_URL = "postgresql://zerostress:dev_password_only@localhost:5432/zerostress"
+$env:TEST_DATABASE_URL = "postgresql://zerostress:dev_password_only@127.0.0.1:5432/zerostress"
 npm test --workspace=@zerostress/api
 ```
 

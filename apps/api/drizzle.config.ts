@@ -5,6 +5,6 @@ export default {
   out: './drizzle',
   driver: 'pg',
   dbCredentials: {
-    connectionString: process.env.DATABASE_URL ?? 'postgresql://zerostress:dev_password_only@localhost:5432/zerostress',
+    connectionString: process.env.DATABASE_URL ?? 'postgresql://zerostress:dev_password_only@127.0.0.1:5432/zerostress',
   },
 } satisfies Config;

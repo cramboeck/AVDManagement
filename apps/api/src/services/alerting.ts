@@ -198,7 +198,7 @@ let worker: Worker | null = null;
 
 export async function startAlerting(): Promise<void> {
   if (worker) return;
-  const redis = new Redis(process.env.REDIS_URL ?? 'redis://localhost:6379', { maxRetriesPerRequest: null });
+  const redis = new Redis(process.env.REDIS_URL ?? 'redis://127.0.0.1:6379', { maxRetriesPerRequest: null });
   redis.on('error', (error: Error) => logThrottled('Redis connection error (alerts)', error));
   queue = new Queue('alerts', { connection: redis, defaultJobOptions: { attempts: 1, removeOnComplete: true, removeOnFail: true } });
   worker = new Worker(
