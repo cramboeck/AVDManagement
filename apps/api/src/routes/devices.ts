@@ -12,6 +12,7 @@ import { tenantContextMiddleware, requireConnectedTenant } from '../middleware/t
 import { getDeviceProvider, getTeamViewerProvider, getHuntingProvider } from '../services/microsoft-clients.js';
 import { mergeSoftware } from '@zerostress/core';
 import { getDeviceInventory, findDevice } from '../services/inventory.js';
+import { getDevicePatchInfo } from '../services/windows-updates.js';
 import { DrizzleAuditLogger } from '../services/audit-logger.js';
 import type { CorrelationId, DeviceSecurityPosture, DeviceSoftwareInventory, TenantId } from '@zerostress/types';
 
@@ -54,6 +55,20 @@ app.get('/:deviceId', requireConnectedTenant, async (c) => {
     return c.json(notFound(deviceId), 404);
   }
   return c.json(device);
+});
+
+// Windows-Patch-Stand gegen den Update-Katalog (nur Windows-Geraete)
+app.get('/:deviceId/patch', requireConnectedTenant, async (c) => {
+  const tenant = c.get('tenant');
+  const deviceId = c.req.param('deviceId');
+  const device = await findDevice(tenant, deviceId);
+  if (!device) {
+    return c.json(notFound(deviceId), 404);
+  }
+  if (!/windows/i.test(device.operatingSystem ?? '')) {
+    return c.json({ applicable: false as const });
+  }
+  return c.json({ applicable: true as const, ...(await getDevicePatchInfo(tenant, device.osVersion)) });
 });
 
 // Schwachstellen und fehlende Sicherheitsupdates (nur fuer Defender-onboardete Geraete)

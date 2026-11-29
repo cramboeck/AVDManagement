@@ -19,7 +19,7 @@ const provider = {
 vi.mock('../src/services/inventory.js', () => ({ getDeviceInventory: vi.fn(async () => ({ items: devices })) }));
 vi.mock('../src/services/microsoft-clients.js', () => ({ getWindowsUpdateProvider: () => provider }));
 
-const { getTenantUpdateView, forgetCatalog } = await import('../src/services/windows-updates.js');
+const { getTenantUpdateView, getDevicePatchInfo, forgetCatalog } = await import('../src/services/windows-updates.js');
 const tenant = { id: 'tenant-a', displayName: 'A' } as unknown as ManagedTenant;
 
 describe('getTenantUpdateView', () => {
@@ -43,5 +43,12 @@ describe('getTenantUpdateView', () => {
     provider.getCatalogRevisions.mockResolvedValueOnce({ available: true, data: [] });
     await getTenantUpdateView(tenant);
     expect(provider.getCatalogRevisions).toHaveBeenCalledTimes(2);
+  });
+
+  it('rates a single device and names the missing permission', async () => {
+    provider.getCatalogRevisions.mockResolvedValueOnce({ available: false, reason: 'permission-missing', missingPermission: 'WindowsUpdates.Read.All', detail: null });
+    expect(await getDevicePatchInfo(tenant, '10.0.26100.4000')).toMatchObject({ catalogAvailable: false, status: 'unknown', missingPermission: 'WindowsUpdates.Read.All' });
+    provider.getCatalogRevisions.mockResolvedValueOnce({ available: true, data: [{ build: 26100, ubr: 4652, product: 'Windows 11', version: '24H2', releaseDate: null, classification: 'security', cadence: 'monthly', catalogEntryId: 'c', catalogDisplayName: 'x' }] });
+    expect(await getDevicePatchInfo(tenant, '10.0.26300.10075')).toMatchObject({ catalogAvailable: true, status: 'preview' });
   });
 });

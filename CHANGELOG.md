@@ -38,6 +38,14 @@ Alle nennenswerten Aenderungen an ZeroStress Cockpit. Format angelehnt an
 
 ### Hinzugefuegt
 
+- Geraeteansicht: Windows-Patch-Stand als Badge im Kopf (aktuell, n Updates
+  zurueck, Release ohne Updates, Vorab-Build), fuehrt zur Updates-Seite.
+  Neuer Endpunkt `GET /tenants/:id/devices/:deviceId/patch`.
+- Patch-Stand: neuer Status "Vorab-Build" fuer Builds, die neuer als jedes
+  Release im Katalog sind (Insider). Sie galten vorher als "Release ohne
+  Updates" und zaehlen jetzt weder als aktuell noch als veraltet. Ohne
+  Katalog zeigt die Release-Tabelle "nicht beurteilbar" statt "nein".
+
 - Windows-Updates (neue Seite **Updates**): Patch-Stand je Geraet und Kunde
   gegen den Microsoft-Katalog (aktuell, ein oder mehrere Updates zurueck,
   Release ohne Updates), Uebersicht aller Kunden, Update-Ringe und

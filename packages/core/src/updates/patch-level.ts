@@ -4,7 +4,8 @@
  * Intune meldet je Geraet osVersion "10.0.<Build>.<UBR>". Der Katalog
  * (Graph admin/windows/updates/catalog) nennt je kumulativem Update die
  * Builds mit ihrer Revision (UBR). Daraus ergibt sich je Geraet: aktuell,
- * n Updates zurueck, Release ohne Updates mehr, oder unbekannt.
+ * n Updates zurueck, Release ohne Updates mehr, Vorab-Build (neuer als der
+ * Katalog) oder unbekannt.
  *
  * Rein, ohne Netzwerk: der Provider liefert die normalisierten Revisionen.
  */
@@ -12,6 +13,7 @@
 import type {
   WindowsBuildRelease,
   WindowsCatalogRevision,
+  WindowsDevicePatchInfo,
   WindowsDevicePatchState,
   WindowsPatchStatus,
   WindowsReleaseBucket,
@@ -64,8 +66,13 @@ export function buildReleases(revisions: WindowsCatalogRevision[]): WindowsBuild
 export function devicePatchStatus(parsed: ParsedOsVersion | null, releases: WindowsBuildRelease[]): { status: WindowsPatchStatus; behind: number | null; release: WindowsBuildRelease | null } {
   if (!parsed) return { status: 'unknown', behind: null, release: null };
   const release = releases.find((r) => r.build === parsed.build) ?? null;
-  // Build nicht im Katalog: Release bekommt keine Updates mehr (oder Insider/LTSC)
-  if (!release) return { status: 'unsupported', behind: null, release: null };
+  if (!release) {
+    // Neuer als jedes Release im Katalog: Insider- oder Vorab-Build, nicht bewertbar
+    const newest = releases[0]?.build ?? null;
+    if (newest !== null && parsed.build > newest) return { status: 'preview', behind: null, release: null };
+    // Aelter und nicht im Katalog: Release bekommt keine Updates mehr (oder LTSC)
+    return { status: 'unsupported', behind: null, release: null };
+  }
   if (parsed.ubr >= release.latestUbr) return { status: 'current', behind: 0, release };
   const behind = release.monthlyUbrs.filter((ubr) => ubr > parsed.ubr).length;
   // Nur ein Out-of-Band-Update fehlt: zaehlt als aktuell
@@ -101,20 +108,21 @@ export function summarizePatchLevel(devices: DeviceInput[], revisions: WindowsCa
     };
   });
 
-  const counts: Record<WindowsPatchStatus, number> = { current: 0, 'behind-1': 0, 'behind-more': 0, unsupported: 0, unknown: 0 };
+  const counts: Record<WindowsPatchStatus, number> = { current: 0, 'behind-1': 0, 'behind-more': 0, unsupported: 0, preview: 0, unknown: 0 };
   for (const s of states) counts[s.status] += 1;
 
   const bucketMap = new Map<string, WindowsReleaseBucket>();
   for (const s of states) {
     const key = s.build !== null ? String(s.build) : 'unknown';
-    const bucket = bucketMap.get(key) ?? { build: s.build, label: s.releaseLabel ?? 'Unbekannt', devices: 0, current: 0, supported: s.status !== 'unsupported' && s.status !== 'unknown' };
+    const bucket = bucketMap.get(key) ?? { build: s.build, label: s.releaseLabel ?? 'Unbekannt', devices: 0, current: 0, supported: s.status === 'unknown' || s.status === 'preview' ? null : s.status !== 'unsupported' };
     bucket.devices += 1;
     if (s.status === 'current') bucket.current += 1;
     bucketMap.set(key, bucket);
   }
 
-  const known = states.length - counts.unknown;
-  const order: Record<WindowsPatchStatus, number> = { unsupported: 0, 'behind-more': 1, 'behind-1': 2, unknown: 3, current: 4 };
+  // Vorab-Builds und unbekannte zaehlen weder als aktuell noch als veraltet
+  const known = states.length - counts.unknown - counts.preview;
+  const order: Record<WindowsPatchStatus, number> = { unsupported: 0, 'behind-more': 1, 'behind-1': 2, preview: 3, unknown: 4, current: 5 };
   return {
     generatedAt: now.toISOString(),
     catalogAvailable: revisions !== null,
@@ -124,5 +132,26 @@ export function summarizePatchLevel(devices: DeviceInput[], revisions: WindowsCa
     releases: Array.from(bucketMap.values()).sort((a, b) => (b.build ?? 0) - (a.build ?? 0)),
     latest: releases.map((r) => ({ build: r.build, label: `${r.product} ${r.version}`, latestUbr: r.latestUbr, releaseDate: r.latestReleaseDate })),
     deviceStates: states.sort((a, b) => order[a.status] - order[b.status] || (b.behind ?? 0) - (a.behind ?? 0) || a.deviceName.localeCompare(b.deviceName, 'de')),
+  };
+}
+
+/**
+ * Patch-Stand eines einzelnen Geraets (Geraeteansicht). Ohne Katalog ist der
+ * Status "unknown"; missingPermission sagt dann, was fehlt.
+ */
+export function devicePatchInfo(osVersion: string | null, revisions: WindowsCatalogRevision[] | null, missingPermission: string | null = null): WindowsDevicePatchInfo {
+  const parsed = parseOsVersion(osVersion);
+  if (!revisions) {
+    return { catalogAvailable: false, missingPermission, status: 'unknown', behind: null, releaseLabel: parsed ? `Build ${parsed.build}` : null, latestBuild: null, latestReleaseDate: null };
+  }
+  const result = devicePatchStatus(parsed, buildReleases(revisions));
+  return {
+    catalogAvailable: true,
+    missingPermission: null,
+    status: result.status,
+    behind: result.behind,
+    releaseLabel: result.release ? `${result.release.product} ${result.release.version}` : parsed ? `Build ${parsed.build}` : null,
+    latestBuild: result.release ? `${result.release.build}.${result.release.latestUbr}` : null,
+    latestReleaseDate: result.release?.latestReleaseDate ?? null,
   };
 }

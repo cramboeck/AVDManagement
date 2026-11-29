@@ -20,6 +20,7 @@ import { ConnectionsTab } from '@/components/devices/connections-tab';
 import { RemoteSessionButton } from '@/components/devices/remote-session';
 import { TempAdminDialog } from '@/components/devices/temp-admin-dialog';
 import { RestartDialog } from '@/components/devices/restart-dialog';
+import { PatchBadge } from '@/components/devices/patch-badge';
 import {
   ComplianceBadge,
   ExposureBadge,
@@ -147,6 +148,7 @@ export default function DeviceDetailPage({ params }: { params: { deviceId: strin
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
               {device.intune && <ComplianceBadge state={device.intune.complianceState} />}
+              <PatchBadge basePath={base} />
               {device.defender && (
                 <>
                   <ExposureBadge level={device.defender.exposureLevel} />

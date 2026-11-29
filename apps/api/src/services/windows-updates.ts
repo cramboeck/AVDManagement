@@ -8,8 +8,8 @@
  */
 
 import { randomUUID } from 'node:crypto';
-import { buildDriverInbox, mapWithLimit, summarizePatchLevel, DRIVER_PROFILE_NAMES, type TenantDriverInput } from '@zerostress/core';
-import type { CapabilityResult, DriverInboxEntry, ManagedTenant, TenantId, WindowsCatalogRevision, WindowsUpdateTenantRow, WindowsUpdateTenantView } from '@zerostress/types';
+import { buildDriverInbox, devicePatchInfo, mapWithLimit, summarizePatchLevel, DRIVER_PROFILE_NAMES, type TenantDriverInput } from '@zerostress/core';
+import type { CapabilityResult, DriverInboxEntry, ManagedTenant, TenantId, WindowsCatalogRevision, WindowsDevicePatchInfo, WindowsUpdateTenantRow, WindowsUpdateTenantView } from '@zerostress/types';
 import { getDeviceInventory } from './inventory.js';
 import { getWindowsUpdateProvider } from './microsoft-clients.js';
 
@@ -44,6 +44,12 @@ export async function getTenantUpdateView(tenant: ManagedTenant): Promise<Window
     featureVersions,
     catalog: catalog.available ? { available: true, data: { revisions: catalog.data.length } } : catalog,
   };
+}
+
+/** Patch-Stand eines Geraets aus seiner osVersion (Geraeteansicht). */
+export async function getDevicePatchInfo(tenant: ManagedTenant, osVersion: string | null): Promise<WindowsDevicePatchInfo> {
+  const catalog = await catalogFor(tenant);
+  return catalog.available ? devicePatchInfo(osVersion, catalog.data) : devicePatchInfo(osVersion, null, catalog.missingPermission);
 }
 
 export async function getTenantUpdateRows(tenants: ManagedTenant[]): Promise<WindowsUpdateTenantRow[]> {

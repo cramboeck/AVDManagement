@@ -2342,7 +2342,8 @@ export interface WindowsBuildRelease {
   monthlyUbrs: number[];
 }
 
-export type WindowsPatchStatus = 'current' | 'behind-1' | 'behind-more' | 'unsupported' | 'unknown';
+// preview: Build neuer als jedes Release im Katalog (Insider/Vorabversion), nicht bewertbar
+export type WindowsPatchStatus = 'current' | 'behind-1' | 'behind-more' | 'unsupported' | 'preview' | 'unknown';
 
 export interface WindowsDevicePatchState {
   managedDeviceId: string;
@@ -2360,8 +2361,25 @@ export interface WindowsReleaseBucket {
   label: string;
   devices: number;
   current: number;
-  supported: boolean;
+  // null: nicht beurteilbar (Katalog fehlt, Vorab-Build, Version unbekannt)
+  supported: boolean | null;
 }
+
+/** Patch-Stand eines einzelnen Geraets fuer die Geraeteansicht. */
+export interface WindowsDevicePatchInfo {
+  catalogAvailable: boolean;
+  // Berechtigung, die fuer den Katalog fehlt (sonst null)
+  missingPermission: string | null;
+  status: WindowsPatchStatus;
+  behind: number | null;
+  releaseLabel: string | null;
+  // Neueste Revision des Releases laut Katalog, z. B. "26100.4652"
+  latestBuild: string | null;
+  latestReleaseDate: string | null;
+}
+
+/** Antwort von GET /tenants/:id/devices/:deviceId/patch */
+export type DevicePatchResponse = { applicable: false } | ({ applicable: true } & WindowsDevicePatchInfo);
 
 export interface WindowsUpdateSummary {
   generatedAt: string;

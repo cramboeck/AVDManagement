@@ -28,8 +28,8 @@ import type {
 
 type Tab = 'patch' | 'policies' | 'release' | 'drivers' | 'all';
 
-const statusLabels: Record<WindowsPatchStatus, string> = { current: 'Aktuell', 'behind-1': '1 Update zurueck', 'behind-more': 'Mehrere zurueck', unsupported: 'Release ohne Updates', unknown: 'Unbekannt' };
-const statusTone: Record<WindowsPatchStatus, string> = { current: 'text-success', 'behind-1': 'text-warning', 'behind-more': 'text-destructive', unsupported: 'text-destructive', unknown: 'text-muted-foreground' };
+const statusLabels: Record<WindowsPatchStatus, string> = { current: 'Aktuell', 'behind-1': '1 Update zurueck', 'behind-more': 'Mehrere zurueck', unsupported: 'Release ohne Updates', preview: 'Vorab-Build', unknown: 'Unbekannt' };
+const statusTone: Record<WindowsPatchStatus, string> = { current: 'text-success', 'behind-1': 'text-warning', 'behind-more': 'text-destructive', unsupported: 'text-destructive', preview: 'text-muted-foreground', unknown: 'text-muted-foreground' };
 const driverStatusLabels = { needsReview: 'Zu pruefen', approved: 'Freigegeben', declined: 'Abgelehnt', suspended: 'Zurueckgestellt' } as const;
 
 function targetsText(targets: UpdateAssignmentTarget[]): string {
@@ -159,7 +159,7 @@ function PatchTab({ view }: { view: WindowsUpdateTenantView }) {
                   <td className="px-3 py-2">{r.label}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{r.devices}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{r.current}</td>
-                  <td className={clsx('px-3 py-2', r.supported ? 'text-success' : 'text-destructive')}>{r.supported ? 'ja' : 'nein'}</td>
+                  <td className={clsx('px-3 py-2', r.supported === null ? 'text-muted-foreground' : r.supported ? 'text-success' : 'text-destructive')}>{r.supported === null ? 'nicht beurteilbar' : r.supported ? 'ja' : 'nein'}</td>
                 </tr>
               ))}
             </tbody>
