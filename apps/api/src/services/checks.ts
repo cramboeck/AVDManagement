@@ -10,6 +10,7 @@ import type { ManagedTenant, SecurityCheckReport } from '@zerostress/types';
 import { getBaselineProvider, getPolicyProvider, getSecurityProvider } from './microsoft-clients.js';
 import { getExchangeFacts } from './exchange.js';
 import { getHardeningStatus } from './hardening.js';
+import { getTenantUpdateView } from './windows-updates.js';
 
 const DNS_TIMEOUT_MS = 5000;
 
@@ -59,7 +60,7 @@ export async function resolveMailAuth(domain: string): Promise<MailAuthRecords> 
 
 export async function buildSecurityChecks(tenant: ManagedTenant): Promise<SecurityCheckReport> {
   const ctx = { tenantId: tenant.id, correlationId: randomUUID() };
-  const [policies, mailAuth, mfa, baselines, exchange, hardening] = await Promise.all([
+  const [policies, mailAuth, mfa, baselines, exchange, hardening, updates] = await Promise.all([
     getPolicyProvider().getSnapshot(ctx),
     resolveMailAuth(tenant.primaryDomain),
     getSecurityProvider()
@@ -73,8 +74,12 @@ export async function buildSecurityChecks(tenant: ManagedTenant): Promise<Securi
     getHardeningStatus(tenant.id, ctx.correlationId)
       .then((h) => (h.enabled ? h.summary : null))
       .catch(() => undefined),
+    // Fehler lassen die Update-Checks weg, statt einen falschen Stand zu melden
+    getTenantUpdateView(tenant)
+      .then((v) => ({ summary: v.summary, policies: v.policies.available ? v.policies.data : null }))
+      .catch(() => undefined),
   ]);
   const adminsWithoutMfa = mfa && mfa.available ? mfa.data.adminsWithoutMfa : null;
   // Ohne gesammelte Exchange-Daten: Check als "nicht pruefbar" mit Hinweis auf den Worker
-  return buildCheckReport({ policies, mailAuth, adminsWithoutMfa, baselines, exchangeAutoForwarding: exchange?.autoForwardingMode ?? null, hardening });
+  return buildCheckReport({ policies, mailAuth, adminsWithoutMfa, baselines, exchangeAutoForwarding: exchange?.autoForwardingMode ?? null, hardening, windowsUpdates: updates });
 }

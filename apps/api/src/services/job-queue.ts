@@ -6,12 +6,12 @@
  */
 
 import { Redis } from 'ioredis';
-import { JobQueue, registerIdentityJobs, registerAvdJobs, registerDeviceJobs, registerScriptJobs, registerAvdScriptJobs, registerAppJobs, registerTempAdminJobs, registerGroupJobs, registerAppPublishJobs, registerMailboxJobs, registerWingetJobs, registerWingetBulkJob, registerAppUninstallJob, registerRestartJobs, registerMonitorJobs, registerHardeningJobs, registerExchangeJobs, registerVmJobs, evaluateFourEyes, SECOND_APPROVAL_WINDOW_MS, logThrottled } from '@zerostress/core';
+import { JobQueue, registerIdentityJobs, registerAvdJobs, registerDeviceJobs, registerScriptJobs, registerAvdScriptJobs, registerAppJobs, registerTempAdminJobs, registerGroupJobs, registerAppPublishJobs, registerMailboxJobs, registerWingetJobs, registerWingetBulkJob, registerAppUninstallJob, registerRestartJobs, registerMonitorJobs, registerHardeningJobs, registerWindowsUpdateJobs, registerExchangeJobs, registerVmJobs, evaluateFourEyes, SECOND_APPROVAL_WINDOW_MS, logThrottled } from '@zerostress/core';
 import { mailboxOperations } from './mailboxes.js';
 import { exchangeOperations } from './exchange.js';
 import { DrizzleJobStore } from './job-store.js';
 import { DrizzleAuditLogger } from './audit-logger.js';
-import { getIdentityProvider, getAvdProvider, getDeviceProvider, getRemediationProvider, getAppProvider, getGroupProvider, getVmProvider } from './microsoft-clients.js';
+import { getIdentityProvider, getAvdProvider, getDeviceProvider, getRemediationProvider, getAppProvider, getGroupProvider, getVmProvider, getWindowsUpdateProvider } from './microsoft-clients.js';
 import { estimateVmCost } from './azure-prices.js';
 import { getMspSettings } from './msp-settings.js';
 import { getResultSealer } from './result-crypto.js';
@@ -52,6 +52,7 @@ export function getJobQueue(): JobQueue {
     registerRestartJobs(getRemediationProvider());
     registerMonitorJobs(getRemediationProvider());
     registerHardeningJobs(getRemediationProvider());
+    registerWindowsUpdateJobs(getWindowsUpdateProvider());
     registerGroupJobs(getGroupProvider());
     registerAppPublishJobs(publishOperations);
     registerMailboxJobs(mailboxOperations);

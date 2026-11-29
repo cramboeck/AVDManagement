@@ -29,6 +29,7 @@ import {
   SharePointProvider,
   DEFENDER_API_BASE_URL,
   DEFENDER_ORIGINS,
+  WindowsUpdateProvider,
   NotFoundError,
 } from '@zerostress/core';
 import { db, managedTenants } from '../db/index.js';
@@ -158,6 +159,13 @@ export function getVmProvider(): VmProvider {
     vmProvider = new VmProvider(getArmClient());
   }
   return vmProvider;
+}
+
+let windowsUpdateProvider: WindowsUpdateProvider | null = null;
+
+export function getWindowsUpdateProvider(): WindowsUpdateProvider {
+  if (!windowsUpdateProvider) windowsUpdateProvider = new WindowsUpdateProvider(getGraphClient());
+  return windowsUpdateProvider;
 }
 
 let baselineProvider: BaselineProvider | null = null;

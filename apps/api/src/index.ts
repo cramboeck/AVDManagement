@@ -32,6 +32,7 @@ import { avdRouter } from './routes/avd.js';
 import { authRouter } from './routes/auth.js';
 import { securityRouter } from './routes/security.js';
 import { tenantDashboardRouter, dashboardRouter } from './routes/dashboard.js';
+import { tenantUpdatesRouter, updatesRouter } from './routes/updates.js';
 import { devicesRouter } from './routes/devices.js';
 import { vulnerabilitiesRouter } from './routes/vulnerabilities.js';
 import { inventoryRouter } from './routes/inventory.js';
@@ -155,6 +156,8 @@ app.route('/tenants/:tenantId/apps', appsRouter);
 app.route('/tenants/:tenantId/alerts', alertsRouter);
 app.route('/tenants/:tenantId/sharepoint', sharepointRouter);
 app.route('/dashboard', dashboardRouter);
+app.route('/tenants/:tenantId/updates', tenantUpdatesRouter);
+app.route('/updates', updatesRouter);
 app.route('/packages', packagesRouter);
 app.route('/worker', workerRouter);
 // MCP: JSON-RPC ueber POST, gleiche Auth und Dienste wie die Web-Oberflaeche
