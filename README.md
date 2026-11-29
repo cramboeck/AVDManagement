@@ -192,6 +192,7 @@ sondern direkt an den Maintainer melden.
 | [docs/setup/local-development.md](docs/setup/local-development.md) | Einrichtung, Funktionen im Detail, Berechtigungen, haeufige Fehler |
 | [docs/setup/production-hardening.md](docs/setup/production-hardening.md) | Entra-Trennung, Conditional Access, Reverse Proxy, Key Vault |
 | [docs/setup/netbird-server.md](docs/setup/netbird-server.md) | Betrieb auf eigenem Server, nur ueber NetBird erreichbar |
+| [docs/setup/hetzner-deployment.md](docs/setup/hetzner-deployment.md) | Bereitstellung bei Hetzner Schritt fuer Schritt (NetBird, Key Vault ueber Arc, Let's Encrypt per DNS) |
 | [docs/setup/read-only-mode.md](docs/setup/read-only-mode.md) | Nur-Lese-Betrieb je Tenant oder fuer die Konsole, Nur-Lese-App-Registrierung |
 | [docs/adr/](docs/adr/) | Architekturentscheidungen (Auth, Exchange, Modul-Contract, Queue, Caching, Secrets, Multi-MSP) |
 | [docs/domain/](docs/domain/) | Domaenenmodell |

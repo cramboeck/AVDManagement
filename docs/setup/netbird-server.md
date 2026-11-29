@@ -1,5 +1,8 @@
 # Betrieb auf eigenem Server, nur ueber NetBird erreichbar
 
+Fuer Hetzner mit selbst gehostetem NetBird gibt es die Kurzfassung mit
+Pruefpunkten: [hetzner-deployment.md](hetzner-deployment.md).
+
 Ziel: die Konsole laeuft dauerhaft auf einem Server des MSP und ist
 ausschliesslich ueber das NetBird-VPN erreichbar. Kein Port ist aus dem
 Internet offen. Diese Anleitung ergaenzt
@@ -199,6 +202,10 @@ Wants=network-online.target
 
 [Service]
 User=zerostress
+# Arc-Identitaet: Gruppe himds darf den Token lesen, die Endpunkte nutzt DefaultAzureCredential
+SupplementaryGroups=himds
+Environment=IDENTITY_ENDPOINT=http://localhost:40342/metadata/identity/oauth2/token
+Environment=IMDS_ENDPOINT=http://localhost:40342
 WorkingDirectory=/opt/zerostress/app/apps/api
 ExecStart=/usr/bin/node dist/index.js
 Restart=on-failure
@@ -222,7 +229,7 @@ After=network-online.target
 [Service]
 User=zerostress
 WorkingDirectory=/opt/zerostress/app/apps/web
-ExecStart=/usr/bin/npx next start -H 127.0.0.1 -p 3002
+ExecStart=/opt/zerostress/app/node_modules/.bin/next start -H 127.0.0.1 -p 3002
 Restart=on-failure
 NoNewPrivileges=true
 ProtectSystem=strict
