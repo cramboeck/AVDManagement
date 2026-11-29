@@ -20,6 +20,7 @@ export const PALETTE_TARGETS: PaletteTarget[] = [
   { href: '/devices', label: 'Geraete', keywords: 'intune device client' },
   { href: '/apps', label: 'Apps', keywords: 'intune app zuweisung paket' },
   { href: '/software', label: 'Software', keywords: 'winget inventar update' },
+  { href: '/updates', label: 'Windows-Updates', keywords: 'patch cu kumulativ feature release treiber driver ring 24h2 25h2' },
   { href: '/network', label: 'Netzwerk', keywords: 'verbindungen hunting' },
   { href: '/security', label: 'Sicherheit', keywords: 'secure score best practices baselines haertung cis' },
   { href: '/security/vulnerabilities', label: 'Schwachstellen', keywords: 'cve vulnerability' },

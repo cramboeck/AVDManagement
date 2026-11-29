@@ -82,6 +82,7 @@ Anwendungsberechtigungen Microsoft Graph:
 | `Reports.Read.All` | Exchange-, SharePoint- und OneDrive-Nutzung |
 | `MailboxSettings.Read` | Abwesenheit, Posteingangsregeln, Weiterleitungs-Scan |
 | `SharePointTenantSettings.Read.All` | Freigabe-Einstellungen |
+| `WindowsUpdates.Read.All` | Windows-Update-Katalog fuer den Patch-Stand |
 | optional `BitLockerKey.Read.All`, `DeviceLocalCredential.Read.All` | Schluessel und LAPS; in der Nur-Lese-Phase besser weglassen |
 
 Defender for Endpoint (WindowsDefenderATP): `Machine.Read.All`,

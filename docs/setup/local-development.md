@@ -444,6 +444,54 @@ CIS-Nummern oder -Texte. Die Nutzung der CIS Benchmarks in einem
 kommerziellen Produkt setzt eine CIS-Lizenz (SecureSuite) voraus; erst
 damit laesst sich eine formale Zuordnung je Kontrolle ergaenzen.
 
+## Windows-Updates (Updates)
+
+Die Seite **Updates** fasst Patch-Stand, Update-Richtlinien und die
+kontrollierte Freigabe zusammen. Gesteuert wird nur ueber
+Intune-Richtlinien; ein zweites Werkzeug (z. B. RMM-Patching) fuer
+Windows-Updates sollte daneben nicht laufen.
+
+- **Patch-Stand:** `osVersion` der Intune-Geraete (Build und Revision)
+  gegen den Windows-Update-Katalog (`admin/windows/updates/catalog`,
+  `WindowsUpdates.Read.All`). Je Geraet: aktuell, ein Update zurueck,
+  mehrere zurueck oder Release ohne Updates. Nur monatliche Updates zaehlen
+  als Rueckstand. Der Katalog wird je Tenant 6 Stunden gehalten.
+- **Richtlinien:** Update-Ringe (Aufschub, Fristen, Pause),
+  Feature-, Qualitaets- und Treiberrichtlinien mit Zuweisung. Richtlinien
+  mit Praefix `ZSC-` hat die Konsole angelegt; Autopatch-Richtlinien werden
+  erkannt.
+- **Feature-Release** (Job `updates.feature-profile`): "Release
+  festhalten" setzt `ZSC-Feature-Standard` auf eine Zielversion fuer die
+  gewaehlten Gruppen (z. B. eine dynamische Gruppe aller
+  Windows-Geraete), optional gestaffelt mit Startdatum und Abstand.
+  "Pilot" setzt `ZSC-Feature-Pilot`; die Pilotgruppen werden in der
+  Standard-Richtlinie automatisch ausgeschlossen. Zielversionen kommen aus
+  Intunes Katalog (`windowsUpdateCatalogItems`). Steuert Autopatch die
+  Feature-Updates, legt die Konsole nichts an.
+- **Ring pausieren** (Job `updates.ring-pause`): Qualitaets- oder
+  Feature-Updates eines Rings pausieren oder fortsetzen; die Pause gilt
+  hoechstens 35 Tage.
+- **Treiber** (Jobs `updates.driver-profile`, `updates.driver-action`):
+  `ZSC-Treiber-Pilot` und `ZSC-Treiber-Breit` mit manueller Freigabe;
+  freigeben, ablehnen, zurueckstellen fuer mehrere Treiber. Der
+  **Treiber-Posteingang** unter "Alle Kunden" zeigt denselben Treiber ueber
+  alle Kunden und schlaegt "Breit freigeben" vor, wenn er im Pilot seit n
+  Tagen freigegeben ist. Microsoft meldet keinen Installationsstatus je
+  Geraet fuer Treiber; der Vorschlag beruht auf der Wartezeit.
+- **Best Practices:** aktuelles kumulatives Update (ab 90 % bestanden),
+  Release mit Sicherheitsupdates, Feature-Updates kontrolliert,
+  Update-Ring zugewiesen.
+
+Nicht enthalten: ein Sicherheitsupdate beschleunigt verteilen (Expedite).
+Das Format der Release-Angabe ist in Graph nicht dokumentiert; die Konsole
+raet hier nicht.
+
+Voraussetzungen fuer Feature-, Qualitaets- und Treiberrichtlinien laut
+Microsoft: Lizenz mit Autopatch-Berechtigung (in Business Premium
+enthalten), Geraete Entra-joined oder hybrid, Diagnosedaten mindestens
+"Erforderlich", Dienst `wlidsvc` aktiv, Windows-Diagnosedaten fuer Intune
+im Tenant freigegeben.
+
 ## Exchange Online
 
 Die Seite **Exchange** liest vier Nutzungsberichte aus Graph
@@ -870,6 +918,7 @@ Secret ab (`AADSTS700025`).
 | `Policy.Read.All` | Best-Practice-Checks: Conditional Access, Sicherheitsstandards, Authentifizierungsmethoden, Autorisierungsrichtlinie (Sicherheit > Best Practices) | Betroffene Checks "nicht pruefbar" |
 | Defender `AdvancedQuery.Read.All` | Netzwerkverbindungen aus Advanced Hunting (Geraet > Verbindungen, Netzwerk > Kommunikation der Clients); braucht Defender for Endpoint Plan 2, Defender for Business hat kein Advanced Hunting | Karte "Berechtigung fehlt" bzw. "nicht lizenziert" |
 | `MailboxSettings.ReadWrite` | Postfachdetail: Abwesenheit, Zeitzone, Posteingangsregeln lesen; Jobs Abwesenheit setzen, Weiterleitungsregel anlegen, Regel aktivieren/deaktivieren/loeschen; Weiterleitungs-Scan (Exchange > Postfach) | Karte "Berechtigung fehlt" im Postfachdetail, Jobs schlagen mit 403 fehl |
+| `WindowsUpdates.Read.All` | Windows-Update-Katalog: welches kumulative Update je Build aktuell ist (Updates > Patch-Stand, Best Practices "Aktuelles kumulatives Update") | Patch-Stand "unbekannt", Hinweis auf fehlende Berechtigung |
 | `SharePointTenantSettings.Read.All` | Best-Practice-Check "SharePoint ohne anonyme Freigabelinks" (`/admin/sharepoint/settings`) | Check "nicht pruefbar" |
 | `Organization.Read.All` (optional) | Verifizierte Domaenen des Tenants fuer die Einstufung "externe Weiterleitung"; fehlt sie, gelten die Domaenen der Postfaecher als intern | Einstufung etwas grober |
 

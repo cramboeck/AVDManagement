@@ -38,6 +38,19 @@ Alle nennenswerten Aenderungen an ZeroStress Cockpit. Format angelehnt an
 
 ### Hinzugefuegt
 
+- Windows-Updates (neue Seite **Updates**): Patch-Stand je Geraet und Kunde
+  gegen den Microsoft-Katalog (aktuell, ein oder mehrere Updates zurueck,
+  Release ohne Updates), Uebersicht aller Kunden, Update-Ringe und
+  Feature-/Qualitaets-/Treiberrichtlinien. Jobs mit Vorschau: Release
+  festhalten oder im Pilot freigeben (Pilotgruppen automatisch aus der
+  Standard-Richtlinie ausgeschlossen, gestaffelte Verteilung), Ring
+  pausieren und fortsetzen, Treiberrichtlinien Pilot/Breit einrichten,
+  Treiber freigeben/ablehnen/zurueckstellen. Treiber-Posteingang ueber alle
+  Kunden mit Vorschlag "Breit freigeben" nach Wartezeit. Die Konsole
+  schreibt nur in eigene Richtlinien (ZSC-) und nie, wenn Autopatch die
+  jeweilige Art steuert. Neue Best-Practice-Checks; neue Berechtigung
+  `WindowsUpdates.Read.All` (Consent erneuern).
+
 - Sammelaktionen auf Geraeten: Auswahl in der Geraeteliste (nur
   Intune-verwaltete, auch ueber alle gefilterten Seiten), dann
   Synchronisieren, Defender-Schnellscan oder Neustart als ein Job

@@ -94,6 +94,7 @@ const navItems = [
   { href: '/devices', label: 'Geraete', icon: DeviceIcon },
   { href: '/apps', label: 'Apps', icon: AppsIcon },
   { href: '/software', label: 'Software', icon: SoftwareIcon },
+  { href: '/updates', label: 'Updates', icon: SoftwareIcon },
   { href: '/network', label: 'Netzwerk', icon: NetworkIcon },
   { href: '/security', label: 'Sicherheit', icon: ShieldIcon },
   { href: '/alerts', label: 'Alerts', icon: BellIcon },
