@@ -2312,3 +2312,65 @@ export interface SendMessagePayload {
   messageTitle: string;
   messageBody: string;
 }
+
+// ============================================
+// Windows-Updates: Patch-Stand, Richtlinien, Feature- und Treiberfreigabe
+// ============================================
+
+// Eine Build-Revision aus dem Windows-Update-Katalog (normalisiert)
+export interface WindowsCatalogRevision {
+  build: number;
+  ubr: number;
+  // z. B. "Windows 11", "24H2"
+  product: string;
+  version: string;
+  releaseDate: string | null;
+  classification: 'security' | 'nonSecurity' | 'unknown';
+  cadence: 'monthly' | 'outOfBand' | 'unknown';
+  catalogEntryId: string;
+  catalogDisplayName: string;
+}
+
+export interface WindowsBuildRelease {
+  build: number;
+  product: string;
+  version: string;
+  latestUbr: number;
+  latestReleaseDate: string | null;
+  latestSecurityUbr: number | null;
+  // Monatliche Revisionen, neueste zuerst
+  monthlyUbrs: number[];
+}
+
+export type WindowsPatchStatus = 'current' | 'behind-1' | 'behind-more' | 'unsupported' | 'unknown';
+
+export interface WindowsDevicePatchState {
+  managedDeviceId: string;
+  deviceName: string;
+  osVersion: string | null;
+  build: number | null;
+  releaseLabel: string | null;
+  status: WindowsPatchStatus;
+  behind: number | null;
+  lastSyncAt: string | null;
+}
+
+export interface WindowsReleaseBucket {
+  build: number | null;
+  label: string;
+  devices: number;
+  current: number;
+  supported: boolean;
+}
+
+export interface WindowsUpdateSummary {
+  generatedAt: string;
+  // false: Katalog nicht lesbar (WindowsUpdates.Read.All fehlt); Status dann "unknown"
+  catalogAvailable: boolean;
+  devices: number;
+  counts: Record<WindowsPatchStatus, number>;
+  currentPercent: number | null;
+  releases: WindowsReleaseBucket[];
+  latest: Array<{ build: number; label: string; latestUbr: number; releaseDate: string | null }>;
+  deviceStates: WindowsDevicePatchState[];
+}
