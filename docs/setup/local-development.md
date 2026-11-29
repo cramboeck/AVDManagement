@@ -2,7 +2,7 @@
 
 ## Voraussetzungen
 
-- Node.js >= 20, npm >= 10
+- Node.js >= 22 (LTS), npm >= 10. Das Azure-SDK fuer Key Vault verlangt Node 22; Node 20 hat keine Sicherheitsupdates mehr
 - Docker (Postgres + Redis via `docker-compose.yml`)
 - Eine App-Registrierung in deinem Partnertenant (siehe unten)
 

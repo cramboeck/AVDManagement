@@ -106,7 +106,7 @@ braucht keine eingehende Verbindung zu ihnen.
 
 ## Schnellstart (lokal)
 
-Voraussetzungen: Node.js 20+, npm 10+, Docker, eine App-Registrierung im
+Voraussetzungen: Node.js 22+, npm 10+, Docker, eine App-Registrierung im
 Partnertenant (siehe [Tenant anbinden](#tenant-anbinden)).
 
 ```powershell
