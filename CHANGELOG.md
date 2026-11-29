@@ -38,6 +38,10 @@ Alle nennenswerten Aenderungen an ZeroStress Cockpit. Format angelehnt an
 
 ### Hinzugefuegt
 
+- `scripts/deploy-local.ps1`: lokales Deployment in einem Durchlauf
+  (Voraussetzungen, `.env.local` pruefen und korrigieren, Compose, Build,
+  `db:push`, Aufraeumen alter Images und Caches, optional Start).
+
 - Geraeteansicht: Windows-Patch-Stand als Badge im Kopf (aktuell, n Updates
   zurueck, Release ohne Updates, Vorab-Build), fuehrt zur Updates-Seite.
   Neuer Endpunkt `GET /tenants/:id/devices/:deviceId/patch`.

@@ -31,6 +31,24 @@ oeffentliche CVE-Daten gesendet, nie Geraete-, Benutzer- oder Tenantnamen.
 
 ## Starten
 
+Kurzweg: `scripts/deploy-local.ps1` erledigt alle Schritte unten in einem
+Durchlauf. Es prueft Node 22 und Docker und korrigiert bekannte Fehlwerte
+in `.env.local` (localhost -> 127.0.0.1 fuer Datenbank und Redis, Web-Port
+3000 -> 3002), nachdem es eine Sicherung angelegt hat. Werte gibt es nie
+aus. Danach startet es Postgres und Redis, baut types und core neu, fuehrt
+`db:push` aus und raeumt auf: verwaiste Container, alte, unbenutzte
+Postgres-/Redis-Images und den Next-Cache. Volumes bleiben immer erhalten.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\deploy-local.ps1 -Pull -StopRunning -Start
+```
+
+Schalter: `-Pull` (git pull, nur Fast-Forward), `-StopRunning` (laufende
+Dev-Server auf 3001/3002 beenden), `-Start` (API und Web in eigenen
+Fenstern), `-SkipDbPush`, `-SkipCleanup`, `-KeepNextCache`.
+
+Von Hand:
+
 ```powershell
 docker-compose up -d
 npm install
