@@ -8,7 +8,7 @@
  * DNS-Aufloesung der API.
  */
 
-import type { BaselineKind, BaselineOverview, CapabilityResult, HardeningSummary, CapabilityUnavailableReason, SecurityCheck, SecurityCheckReport, SecurityCheckStatus } from '@zerostress/types';
+import type { BaselineKind, BaselineOverview, CapabilityResult, HardeningSummary, CapabilityUnavailableReason, SecurityCheck, SecurityCheckReport, SecurityCheckStatus, WindowsUpdatePolicies, WindowsUpdateSummary } from '@zerostress/types';
 import { RESTRICTED_GUEST_ROLE_IDS, type ConditionalAccessPolicy, type TenantPolicySnapshot } from '../providers/policy-provider.js';
 
 export interface MailAuthRecords {
@@ -32,6 +32,8 @@ export interface CheckInput {
   exchangeAutoForwarding?: string | null;
   // Geraete-Haertung: undefined = nicht abgefragt, null = Pruefung nicht eingeschaltet
   hardening?: HardeningSummary | null;
+  // Windows-Patch-Stand und Update-Richtlinien; undefined = nicht abgefragt
+  windowsUpdates?: { summary: WindowsUpdateSummary; policies: WindowsUpdatePolicies | null } | null;
 }
 
 const NO_EXPIRY_DAYS = 2147483647;
@@ -357,6 +359,29 @@ export function evaluateChecks(input: CheckInput): SecurityCheck[] {
           { scorePercent: h.scorePercent, devices: h.devicesReporting, staleDevices: h.staleDevices }
         )
       );
+    }
+  }
+
+  // 18b. Windows-Patch-Stand und Steuerung der Feature-Updates
+  if (input.windowsUpdates) {
+    const { summary, policies } = input.windowsUpdates;
+    const rec = 'Unter Updates den Rueckstand je Geraet pruefen; Update-Ringe mit Fristen sorgen dafuer, dass kumulative Updates ankommen.';
+    if (summary.devices > 0) {
+      if (!summary.catalogAvailable || summary.currentPercent === null) {
+        checks.push(check('windows-current-cu', 'devices', 'Aktuelles kumulatives Update', 3, 'unknown', 'Nicht pruefbar: der Windows-Update-Katalog ist nicht lesbar (Berechtigung WindowsUpdates.Read.All fehlt oder Consent nicht erneuert).', rec));
+      } else {
+        const pct = summary.currentPercent;
+        checks.push(check('windows-current-cu', 'devices', 'Aktuelles kumulatives Update', 3, pct >= 90 ? 'pass' : pct >= 70 ? 'warn' : 'fail', `${pct} % der Windows-Geraete auf dem aktuellen kumulativen Update; ${summary.counts['behind-more']} Geraete mehr als ein Update zurueck.`, rec, { currentPercent: pct, behindMore: summary.counts['behind-more'] }));
+      }
+      if (summary.catalogAvailable) {
+        const unsupported = summary.counts.unsupported;
+        checks.push(check('windows-supported-release', 'devices', 'Windows-Release mit Sicherheitsupdates', 3, unsupported === 0 ? 'pass' : 'fail', unsupported === 0 ? 'Alle Windows-Geraete laufen auf einem Release, das noch Updates bekommt.' : `${unsupported} Geraete laufen auf einem Release ohne Sicherheitsupdates.`, 'Betroffene Geraete per Feature-Update-Richtlinie auf ein unterstuetztes Release heben.', { unsupported }));
+      }
+    }
+    if (policies) {
+      const hasFeature = policies.featureProfiles.length > 0;
+      checks.push(check('feature-update-policy', 'devices', 'Feature-Updates kontrolliert', 2, hasFeature ? 'pass' : 'warn', hasFeature ? `Feature-Update-Richtlinien: ${policies.featureProfiles.map((f) => `${f.name} (${f.featureUpdateVersion})`).join(', ')}.` : 'Keine Feature-Update-Richtlinie: wann Geraete auf ein neues Windows-Release wechseln, entscheidet allein der Update-Ring.', 'Unter Updates das aktuelle Release festhalten und neue Releases erst im Pilot freigeben.'));
+      checks.push(check('update-ring-present', 'devices', 'Update-Ring zugewiesen', 2, policies.rings.some((r) => r.assignments.length > 0) ? 'pass' : 'fail', policies.rings.length === 0 ? 'Kein Update-Ring: Geraete folgen den lokalen Windows-Standardeinstellungen ohne Fristen.' : 'Update-Ringe vorhanden, aber keinem Geraet zugewiesen.', 'Einen Update-Ring mit Aufschub und Fristen (z. B. 7 Tage, Frist 3 Tage) zuweisen.'));
     }
   }
 

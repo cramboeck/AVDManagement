@@ -2374,3 +2374,124 @@ export interface WindowsUpdateSummary {
   latest: Array<{ build: number; label: string; latestUbr: number; releaseDate: string | null }>;
   deviceStates: WindowsDevicePatchState[];
 }
+
+export type UpdateAssignmentTarget = { kind: 'group'; groupId: string; exclude: boolean } | { kind: 'allDevices' } | { kind: 'allUsers' } | { kind: 'other' };
+
+export interface UpdateRingInfo {
+  id: string;
+  name: string;
+  qualityDeferralDays: number | null;
+  featureDeferralDays: number | null;
+  qualityDeadlineDays: number | null;
+  featureDeadlineDays: number | null;
+  graceDays: number | null;
+  qualityPaused: boolean;
+  featurePaused: boolean;
+  qualityPauseExpiry: string | null;
+  featurePauseExpiry: string | null;
+  allowWindows11Upgrade: boolean | null;
+  driversExcluded: boolean | null;
+  assignments: UpdateAssignmentTarget[];
+  // Von der Konsole angelegt (Praefix ZSC-) und damit von ihr aenderbar
+  managedByConsole: boolean;
+}
+
+export interface FeatureUpdateProfileInfo {
+  id: string;
+  name: string;
+  featureUpdateVersion: string;
+  rollout: { start: string | null; end: string | null; intervalDays: number | null } | null;
+  endOfSupportDate: string | null;
+  assignments: UpdateAssignmentTarget[];
+  managedByConsole: boolean;
+  // Autopatch legt eigene Richtlinien an; die Konsole schreibt dort nie
+  managedByAutopatch: boolean;
+}
+
+export interface QualityUpdateProfileInfo {
+  id: string;
+  name: string;
+  releaseDisplayName: string | null;
+  assignments: UpdateAssignmentTarget[];
+  managedByAutopatch: boolean;
+}
+
+export interface DriverUpdateProfileInfo {
+  id: string;
+  name: string;
+  approvalType: 'manual' | 'automatic';
+  deferralDays: number | null;
+  newUpdates: number;
+  deviceReporting: number;
+  lastInventorySync: string | null;
+  assignments: UpdateAssignmentTarget[];
+  managedByConsole: boolean;
+  managedByAutopatch: boolean;
+}
+
+export interface WindowsUpdatePolicies {
+  rings: UpdateRingInfo[];
+  featureProfiles: FeatureUpdateProfileInfo[];
+  qualityProfiles: QualityUpdateProfileInfo[];
+  driverProfiles: DriverUpdateProfileInfo[];
+}
+
+export interface FeatureUpdateVersionOption {
+  // Exakter Wert fuer featureUpdateVersion (aus Intunes Katalog, nicht selbst gebildet)
+  version: string;
+  displayName: string;
+  releaseDate: string | null;
+  endOfSupportDate: string | null;
+}
+
+export type DriverApprovalStatus = 'needsReview' | 'approved' | 'declined' | 'suspended';
+
+export interface DriverInventoryItem {
+  id: string;
+  name: string;
+  version: string | null;
+  manufacturer: string | null;
+  driverClass: string | null;
+  releaseDate: string | null;
+  applicableDevices: number;
+  approvalStatus: DriverApprovalStatus;
+  category: 'recommended' | 'previouslyApproved' | 'other';
+  deployDate: string | null;
+}
+
+export interface WindowsUpdateTenantView {
+  summary: WindowsUpdateSummary;
+  policies: CapabilityResult<WindowsUpdatePolicies>;
+  featureVersions: CapabilityResult<FeatureUpdateVersionOption[]>;
+  catalog: CapabilityResult<{ revisions: number }>;
+}
+
+// Treiber im Posteingang ueber alle Tenants (gleicher Treiber = Name, Version, Hersteller)
+export interface DriverInboxEntry {
+  key: string;
+  name: string;
+  version: string | null;
+  manufacturer: string | null;
+  driverClass: string | null;
+  releaseDate: string | null;
+  tenants: Array<{
+    tenantId: string;
+    tenantName: string;
+    pilot: { profileId: string; driverId: string; status: DriverApprovalStatus; deployDate: string | null; devices: number } | null;
+    broad: { profileId: string; driverId: string; status: DriverApprovalStatus; deployDate: string | null; devices: number } | null;
+    // Im Pilot seit mindestens N Tagen freigegeben und breit noch offen
+    readyForBroad: boolean;
+  }>;
+}
+
+export interface WindowsUpdateTenantRow {
+  tenantId: string;
+  tenantName: string;
+  devices: number;
+  currentPercent: number | null;
+  behindMore: number;
+  unsupported: number;
+  hasFeatureProfile: boolean;
+  catalogAvailable: boolean;
+  error: string | null;
+}

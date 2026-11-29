@@ -25,3 +25,4 @@ export * from './vm-job-handlers.js';
 export * from './app-publish-job-handlers.js';
 export * from './approval-policy.js';
 export * from './write-guard.js';
+export * from './windows-update-job-handlers.js';
