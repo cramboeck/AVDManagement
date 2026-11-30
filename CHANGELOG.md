@@ -38,6 +38,10 @@ Alle nennenswerten Aenderungen an ZeroStress Cockpit. Format angelehnt an
 
 ### Hinzugefuegt
 
+- Hinweise "Berechtigung fehlt" zeigen auch in der kompakten Form die
+  technischen Details (Graph-Fehlermeldung), damit sich fehlender Consent
+  von anderen 403-Ursachen unterscheiden laesst.
+
 - `scripts/deploy-local.ps1`: lokales Deployment in einem Durchlauf
   (Voraussetzungen, `.env.local` pruefen und korrigieren, Compose, Build,
   `db:push`, Aufraeumen alter Images und Caches, optional Start).

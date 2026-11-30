@@ -19,8 +19,9 @@ export function CapabilityNotice({ what, reason, missingPermission, detail, comp
     <div className={compact ? 'rounded-md border border-dashed px-3 py-2' : 'rounded-lg border border-dashed p-5'} role="status">
       <p className={compact ? 'text-sm font-medium' : 'font-medium'}>{content.title}</p>
       <p className={compact ? 'mt-0.5 text-xs text-muted-foreground' : 'mt-1 text-sm text-muted-foreground'}>{content.body}</p>
-      {detail && !compact && (
-        <details className="mt-2 text-xs text-muted-foreground">
+      {/* Details auch in der kompakten Form: nur so laesst sich ein 403 wegen fehlendem Consent von anderen Ursachen unterscheiden */}
+      {detail && (
+        <details className={compact ? 'mt-1 text-xs text-muted-foreground' : 'mt-2 text-xs text-muted-foreground'}>
           <summary className="cursor-pointer">Technische Details</summary>
           <p className="mt-1 break-words font-mono">{detail}</p>
         </details>
