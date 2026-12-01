@@ -38,6 +38,9 @@ Alle nennenswerten Aenderungen an ZeroStress Cockpit. Format angelehnt an
 
 ### Hinzugefuegt
 
+- API-Start meldet die Consent-Adressen (Rueckruf und Weiterleitung) und
+  warnt, wenn sie noch auf den alten Web-Port 3000 zeigen.
+
 - Hinweise "Berechtigung fehlt" zeigen auch in der kompakten Form die
   technischen Details (Graph-Fehlermeldung), damit sich fehlender Consent
   von anderen 403-Ursachen unterscheiden laesst.

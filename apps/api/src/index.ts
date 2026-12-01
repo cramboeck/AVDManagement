@@ -177,6 +177,15 @@ serve({
 });
 
 console.log(`ZeroStress API running at http://${hostname ?? 'localhost'}:${port}${isConsoleReadOnlyAtStart() ? ' (CONSOLE_READ_ONLY: write jobs blocked)' : ''}`);
+// Consent-Ablauf: Rueckruf an die API, danach Weiterleitung ins Web. Falsche Werte hier fuehren nach dem Consent ins Leere.
+{
+  const consentApiUrl = process.env.API_URL ?? `http://localhost:${process.env.API_PORT ?? '3001'}`;
+  const consentAppUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3002';
+  console.log(`Consent redirect: ${consentApiUrl}/auth/consent-callback -> ${consentAppUrl}/tenants`);
+  if (/:3000\/?$/.test(consentAppUrl) || /:3000\/?$/.test(consentApiUrl)) {
+    console.warn('WARNING: consent URLs point to port 3000, the web runs on 3002 and the API on 3001. Fix API_URL / NEXT_PUBLIC_APP_URL in .env.local.');
+  }
+}
 
 // Schema-Stand pruefen: fehlende Spalten einmal deutlich melden (npm run db:push)
 void reportSchemaAtStartup();
