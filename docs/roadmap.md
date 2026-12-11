@@ -60,6 +60,13 @@ danach             R1.1+ Ausbau          Server (Arc), Modul-Registry, Abrechnun
 | 5 | Ueberwachung: `/health` von aussen (ueber NetBird), Platz, Zertifikatsablauf, Alert-Mail | Ausfall faellt innerhalb von Minuten auf |
 | 6 | Start mit `CONSOLE_READ_ONLY=true` | Ueber die Feiertage kein Schreibzugriff moeglich |
 
+### Zusaetzlich fuer 1.0
+
+| # | Aufgabe | Stand |
+|---|---|---|
+| 1 | Lizenzuebersicht je Kunde und ueber alle Kunden | erledigt 11.12. |
+| 2 | Skriptansicht: Verlauf als Tabelle, Ablaufphasen, Ergebnis-Reiter, Vergleich, Kategorien | offen |
+
 ### Probelauf (24.12. bis 1.1.)
 
 Konsole laeuft nur lesend gegen alle echten Kunden. Du nutzt sie im Alltag

@@ -10,7 +10,6 @@
 import { randomUUID } from 'node:crypto';
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { and, eq } from 'drizzle-orm';
 import type { TenantId } from '@zerostress/types';
 import { authMiddleware, requireRole } from '../middleware/auth.js';
 import { tenantContextMiddleware, requireConnectedTenant } from '../middleware/tenant-context.js';
@@ -18,9 +17,7 @@ import { validate } from '../middleware/validate.js';
 import { getJobQueue } from '../services/job-queue.js';
 import { getWindowsUpdateProvider } from '../services/microsoft-clients.js';
 import { getDriverInbox, getTenantUpdateRows, getTenantUpdateView } from '../services/windows-updates.js';
-import { tenantFilter } from '../services/access.js';
-import { toManagedTenant } from '../services/tenant-mapper.js';
-import { db, managedTenants } from '../db/index.js';
+import { visibleConnectedTenants } from '../services/visible-tenants.js';
 
 const tenantUpdatesRouter = new Hono();
 tenantUpdatesRouter.use('*', authMiddleware);
@@ -124,11 +121,7 @@ tenantUpdatesRouter.post('/driver-action', requireRole('engineer'), requireConne
 const updatesRouter = new Hono();
 updatesRouter.use('*', authMiddleware);
 
-async function visibleTenants(auth: Parameters<typeof tenantFilter>[0]) {
-  const rows = await db.query.managedTenants.findMany({ where: and(eq(managedTenants.mspId, auth.mspId), eq(managedTenants.isActive, true), eq(managedTenants.connectionStatus, 'connected')) });
-  const visible = await tenantFilter(auth);
-  return rows.filter((t) => visible === null || visible.includes(t.id)).map(toManagedTenant);
-}
+const visibleTenants = visibleConnectedTenants;
 
 updatesRouter.get('/', async (c) => {
   const tenants = await visibleTenants(c.get('auth'));

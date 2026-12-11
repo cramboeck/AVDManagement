@@ -11,6 +11,8 @@ import type {
   SyncedUser,
   UserLicense,
   LicenseSku,
+  LicenseSubscriptionInfo,
+  LicensedUserInfo,
   MicrosoftId,
   UserId,
   UserDetail,
@@ -36,6 +38,7 @@ import {
 } from './resource-provider.js';
 import { GraphClient, type GraphResponse } from './graph-client.js';
 import { GraphApiError } from '../errors.js';
+import { skuDisplayName } from '../licenses/sku-names.js';
 
 // Graph-API-Typen
 interface GraphUser {
@@ -181,6 +184,35 @@ const PHISHING_RESISTANT_KINDS = new Set<AuthenticationMethodKind>(['fido2', 'wi
 interface GraphLicense {
   skuId: string;
   skuPartNumber?: string;
+}
+
+interface GraphCompanySubscription {
+  id: string;
+  skuId: string;
+  skuPartNumber?: string;
+  status?: string;
+  totalLicenses?: number;
+  isTrial?: boolean;
+  nextLifecycleDateTime?: string | null;
+  createdDateTime?: string | null;
+}
+
+interface GraphLicensedUser {
+  id: string;
+  displayName?: string;
+  userPrincipalName?: string;
+  accountEnabled?: boolean;
+  createdDateTime?: string | null;
+  assignedLicenses?: Array<{ skuId: string }>;
+  licenseAssignmentStates?: Array<{ skuId: string; state?: string; error?: string; assignedByGroup?: string | null }>;
+  signInActivity?: { lastSignInDateTime?: string | null; lastNonInteractiveSignInDateTime?: string | null };
+}
+
+/** Juengerer von zwei Zeitpunkten (interaktiv oder nicht-interaktiv). */
+function latest(a: string | null | undefined, b: string | null | undefined): string | null {
+  if (!a) return b ?? null;
+  if (!b) return a;
+  return Date.parse(a) >= Date.parse(b) ? a : b;
 }
 
 interface GraphSubscribedSku {
@@ -419,8 +451,73 @@ export class IdentityProvider extends BaseResourceProvider {
         totalUnits: total,
         consumedUnits: consumed,
         availableUnits: Math.max(0, total - consumed),
+        warningUnits: sku.prepaidUnits?.warning ?? 0,
+        suspendedUnits: sku.prepaidUnits?.suspended ?? 0,
       };
     });
+  }
+
+  /**
+   * Kaufvertraege des Tenants (Verlaengerung, Testversion, Status).
+   * GET /directory/subscriptions, Organization.Read.All.
+   */
+  async listCompanySubscriptions(ctx: ProviderContext): Promise<CapabilityResult<LicenseSubscriptionInfo[]>> {
+    this.validateContext(ctx);
+    try {
+      const { items } = await this.graphClient.getAllPages<GraphCompanySubscription>(ctx.tenantId as string, '/directory/subscriptions', this.licenseScopes, { maxItems: 500 });
+      return {
+        available: true,
+        data: items.map((s) => ({
+          id: s.id,
+          skuId: s.skuId,
+          skuPartNumber: s.skuPartNumber ?? '',
+          status: s.status ?? 'Unknown',
+          totalLicenses: s.totalLicenses ?? 0,
+          isTrial: s.isTrial === true,
+          nextLifecycleDateTime: s.nextLifecycleDateTime ?? null,
+          createdDateTime: s.createdDateTime ?? null,
+        })),
+      };
+    } catch (error) {
+      const unavailable = asUnavailable(error, 'Organization.Read.All');
+      if (unavailable) return unavailable;
+      throw error;
+    }
+  }
+
+  /**
+   * Benutzer mit Lizenzen, Zuweisungsstatus und letzter Anmeldung.
+   * signInActivity braucht Entra ID P1 und AuditLog.Read.All; fehlt das,
+   * wird ohne Anmeldedaten gelesen (signInDataAvailable = false).
+   */
+  async listLicensedUsers(ctx: ProviderContext, maxItems = 5000): Promise<{ items: LicensedUserInfo[]; truncated: boolean; signInDataAvailable: boolean }> {
+    this.validateContext(ctx);
+    const base = 'id,displayName,userPrincipalName,accountEnabled,createdDateTime,assignedLicenses,licenseAssignmentStates';
+    const read = (select: string, scopes: string[]) =>
+      this.graphClient.getAllPages<GraphLicensedUser>(ctx.tenantId as string, `/users?$select=${select}&$top=999`, scopes, { maxItems });
+    let result: { items: GraphLicensedUser[]; truncated: boolean };
+    let signInDataAvailable = true;
+    try {
+      result = await read(`${base},signInActivity`, [...this.requiredScopes, 'AuditLog.Read.All']);
+    } catch (error) {
+      // Ohne P1 oder Berechtigung lehnt Graph die ganze Abfrage ab: ohne Anmeldedaten erneut
+      if (!(error instanceof GraphApiError) || !error.isAuthError) throw error;
+      signInDataAvailable = false;
+      result = await read(base, this.requiredScopes);
+    }
+    const items = result.items
+      .filter((u) => (u.assignedLicenses ?? []).length > 0 || (u.licenseAssignmentStates ?? []).some((s) => s.state === 'Error'))
+      .map((u) => ({
+        id: u.id,
+        displayName: u.displayName ?? '',
+        userPrincipalName: u.userPrincipalName ?? '',
+        accountEnabled: u.accountEnabled !== false,
+        skuIds: (u.assignedLicenses ?? []).map((l) => l.skuId),
+        errorSkuIds: Array.from(new Set((u.licenseAssignmentStates ?? []).filter((s) => s.state === 'Error').map((s) => s.skuId))),
+        lastSignInAt: latest(u.signInActivity?.lastSignInDateTime, u.signInActivity?.lastNonInteractiveSignInDateTime),
+        createdDateTime: u.createdDateTime ?? null,
+      }));
+    return { items, truncated: result.truncated, signInDataAvailable };
   }
 
   /** Nutzungsort des Benutzers; ohne ihn lehnt Graph jede Lizenzzuweisung ab. */
@@ -858,29 +955,7 @@ export class IdentityProvider extends BaseResourceProvider {
   }
 
   private getSkuDisplayName(skuPartNumber: string): string {
-    const skuNames: Record<string, string> = {
-      'ENTERPRISEPACK': 'Microsoft 365 E3',
-      'ENTERPRISEPREMIUM': 'Microsoft 365 E5',
-      'SPE_E3': 'Microsoft 365 E3',
-      'SPE_E5': 'Microsoft 365 E5',
-      'O365_BUSINESS_ESSENTIALS': 'Microsoft 365 Business Basic',
-      'O365_BUSINESS_PREMIUM': 'Microsoft 365 Business Standard',
-      'SMB_BUSINESS_PREMIUM': 'Microsoft 365 Business Premium',
-      'AAD_PREMIUM': 'Azure AD Premium P1',
-      'AAD_PREMIUM_P2': 'Azure AD Premium P2',
-      'EMS': 'Enterprise Mobility + Security E3',
-      'EMSPREMIUM': 'Enterprise Mobility + Security E5',
-      'INTUNE_A': 'Microsoft Intune',
-      'WIN10_VDA_E3': 'Windows 10 Enterprise E3',
-      'WIN10_VDA_E5': 'Windows 10 Enterprise E5',
-      'WINDOWS_STORE': 'Windows Store for Business',
-      'FLOW_FREE': 'Power Automate Free',
-      'POWERAUTOMATE_ATTENDED_RPA': 'Power Automate per User with Attended RPA',
-      'TEAMS_EXPLORATORY': 'Microsoft Teams Exploratory',
-      'STREAM': 'Microsoft Stream',
-    };
-
-    return skuNames[skuPartNumber] ?? skuPartNumber;
+    return skuDisplayName(skuPartNumber);
   }
 }
 

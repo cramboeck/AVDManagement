@@ -15,6 +15,7 @@ export const PALETTE_TARGETS: PaletteTarget[] = [
   { href: '/vms', label: 'Azure VMs', keywords: 'vm server azure' },
   { href: '/users', label: 'Benutzer', keywords: 'user konto passwort lizenz' },
   { href: '/groups', label: 'Gruppen', keywords: 'group mitglieder' },
+  { href: '/licenses', label: 'Lizenzen', keywords: 'lizenz sku verlaengerung abo testversion ungenutzt m365' },
   { href: '/mail', label: 'Exchange', keywords: 'postfach mailbox weiterleitung' },
   { href: '/sharepoint', label: 'SharePoint', keywords: 'onedrive freigabe' },
   { href: '/devices', label: 'Geraete', keywords: 'intune device client' },

@@ -101,6 +101,115 @@ export interface LicenseSku {
   totalUnits: number;
   consumedUnits: number;
   availableUnits: number;
+  // Einheiten in Kulanz (Abo abgelaufen, noch nutzbar) bzw. gesperrt
+  warningUnits: number;
+  suspendedUnits: number;
+}
+
+// Kaufvertrag im Tenant (Graph directory/subscriptions)
+export interface LicenseSubscriptionInfo {
+  id: string;
+  skuId: string;
+  skuPartNumber: string;
+  // Enabled, Warning, Suspended, Deleted, LockedOut
+  status: string;
+  totalLicenses: number;
+  isTrial: boolean;
+  // Wechsel in den naechsten Status (Verlaengerung oder Ablauf), wenn nicht verlaengert
+  nextLifecycleDateTime: string | null;
+  createdDateTime: string | null;
+}
+
+// Benutzer mit Lizenzen; fuer die Auswertung "ungenutzt" und Zuweisungsfehler
+export interface LicensedUserInfo {
+  id: string;
+  displayName: string;
+  userPrincipalName: string;
+  accountEnabled: boolean;
+  skuIds: string[];
+  // Lizenzen, deren Zuweisung (meist ueber Gruppe) im Fehler steht
+  errorSkuIds: string[];
+  // null: unbekannt (kein Entra ID P1 oder AuditLog.Read.All) oder nie angemeldet
+  lastSignInAt: string | null;
+  createdDateTime: string | null;
+}
+
+export type LicenseFinding =
+  | 'expiring'
+  | 'expired-grace'
+  | 'suspended'
+  | 'trial'
+  | 'over-assigned'
+  | 'unassigned-units'
+  | 'disabled-users'
+  | 'inactive-users'
+  | 'assignment-errors';
+
+export interface LicenseSkuOverview {
+  skuId: string;
+  skuPartNumber: string;
+  displayName: string;
+  // Kostenlose/virale Angebote (Power Automate Free usw.): nicht in Summen
+  free: boolean;
+  total: number;
+  consumed: number;
+  available: number;
+  warningUnits: number;
+  suspendedUnits: number;
+  trial: boolean;
+  nextRenewalAt: string | null;
+  daysToRenewal: number | null;
+  subscriptions: number;
+  disabledUsers: number;
+  // null: keine Anmeldedaten verfuegbar
+  inactiveUsers: number | null;
+  assignmentErrors: number;
+  findings: LicenseFinding[];
+}
+
+export type LicenseUserIssueKind = 'disabled' | 'inactive' | 'assignment-error';
+
+export interface LicenseUserIssue {
+  userId: string;
+  displayName: string;
+  userPrincipalName: string;
+  kind: LicenseUserIssueKind;
+  skuIds: string[];
+  lastSignInAt: string | null;
+}
+
+export interface LicenseOverview {
+  generatedAt: string;
+  skus: LicenseSkuOverview[];
+  totals: {
+    // nur kostenpflichtige SKUs
+    purchased: number;
+    assigned: number;
+    unassigned: number;
+    // Lizenzen an deaktivierten oder inaktiven Konten
+    reclaimable: number;
+  };
+  issues: LicenseUserIssue[];
+  issuesTruncated: boolean;
+  inactiveDays: number;
+  signInDataAvailable: boolean;
+  usersTruncated: boolean;
+  // Vertragsdaten (Verlaengerung, Testversion) lesbar?
+  subscriptionsAvailable: boolean;
+}
+
+export interface LicenseTenantRow {
+  tenantId: string;
+  tenantName: string;
+  purchased: number;
+  assigned: number;
+  unassigned: number;
+  reclaimable: number;
+  // SKUs mit Verlaengerung/Ablauf innerhalb der Warnfrist oder in Kulanz/gesperrt
+  expiringSkus: number;
+  problemSkus: number;
+  nextRenewalAt: string | null;
+  error: string | null;
 }
 
 // Benutzer-Lizenzzuweisung

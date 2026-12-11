@@ -214,7 +214,7 @@ describe('IdentityProvider', () => {
       const result = await provider.getUserLicenses(ctx, 'user-001');
 
       expect(result).toHaveLength(2);
-      expect(result[0]).toMatchObject({ skuPartNumber: 'ENTERPRISEPACK', displayName: 'Microsoft 365 E3', assignedDirectly: true, inheritedFromGroupIds: [] });
+      expect(result[0]).toMatchObject({ skuPartNumber: 'ENTERPRISEPACK', displayName: 'Office 365 E3', assignedDirectly: true, inheritedFromGroupIds: [] });
       expect(result[1]).toMatchObject({ skuPartNumber: 'AAD_PREMIUM', assignedDirectly: false, inheritedFromGroupIds: ['grp-licensing'] });
     });
   });
@@ -226,10 +226,64 @@ describe('IdentityProvider', () => {
       const result = await provider.getAvailableSkus(ctx);
 
       expect(result).toHaveLength(3);
-      expect(result[0].displayName).toBe('Microsoft 365 E3');
+      expect(result[0].displayName).toBe('Office 365 E3');
       expect(result[0].availableUnits).toBe(Math.max(0, fixtures.subscribedSkus.value[0].prepaidUnits.enabled - fixtures.subscribedSkus.value[0].consumedUnits));
-      expect(result[1].displayName).toBe('Azure AD Premium P1');
-      expect(result[2].displayName).toBe('Microsoft Intune');
+      expect(result[1].displayName).toBe('Microsoft Entra ID P1');
+      expect(result[2].displayName).toBe('Microsoft Intune Plan 1');
+      expect(result[0]).toMatchObject({ warningUnits: fixtures.subscribedSkus.value[0].prepaidUnits.warning, suspendedUnits: fixtures.subscribedSkus.value[0].prepaidUnits.suspended });
+    });
+  });
+
+  describe('listCompanySubscriptions', () => {
+    it('maps renewal date, trial and status from directory/subscriptions', async () => {
+      mockGraphClient.get.mockResolvedValueOnce({ value: [{ id: 's1', skuId: 'bp', skuPartNumber: 'SPB', status: 'Enabled', totalLicenses: 10, isTrial: false, nextLifecycleDateTime: '2027-06-01T00:00:00Z', createdDateTime: '2025-06-01T00:00:00Z' }] });
+      const result = await provider.listCompanySubscriptions(ctx);
+      expect(result).toEqual({ available: true, data: [{ id: 's1', skuId: 'bp', skuPartNumber: 'SPB', status: 'Enabled', totalLicenses: 10, isTrial: false, nextLifecycleDateTime: '2027-06-01T00:00:00Z', createdDateTime: '2025-06-01T00:00:00Z' }] });
+      expect(mockGraphClient.get.mock.calls[0][1]).toBe('/directory/subscriptions');
+    });
+
+    it('maps 403 to permission-missing and rethrows 429', async () => {
+      mockGraphClient.get.mockRejectedValueOnce(new GraphApiError(403, 'Authorization_RequestDenied', 'no'));
+      expect(await provider.listCompanySubscriptions(ctx)).toMatchObject({ available: false, reason: 'permission-missing', missingPermission: 'Organization.Read.All' });
+      mockGraphClient.get.mockRejectedValueOnce(new GraphApiError(429, 'TooManyRequests', 'slow'));
+      await expect(provider.listCompanySubscriptions(ctx)).rejects.toMatchObject({ statusCode: 429 });
+    });
+  });
+
+  describe('listLicensedUsers', () => {
+    const graphUser = (over: Record<string, unknown>) => ({ id: 'u1', displayName: 'Max', userPrincipalName: 'max@contoso.com', accountEnabled: true, createdDateTime: '2024-01-01T00:00:00Z', assignedLicenses: [{ skuId: 'bp' }], licenseAssignmentStates: [], ...over });
+
+    it('keeps only licensed users and takes the newer of both sign-in times', async () => {
+      mockGraphClient.get.mockResolvedValueOnce({ value: [
+        graphUser({ signInActivity: { lastSignInDateTime: '2026-10-01T00:00:00Z', lastNonInteractiveSignInDateTime: '2026-12-01T00:00:00Z' } }),
+        graphUser({ id: 'u2', assignedLicenses: [] }),
+        graphUser({ id: 'u3', assignedLicenses: [], licenseAssignmentStates: [{ skuId: 'bp', state: 'Error', error: 'CountViolation' }] }),
+      ] });
+      const result = await provider.listLicensedUsers(ctx);
+      expect(result.signInDataAvailable).toBe(true);
+      expect(result.items.map((u) => u.id)).toEqual(['u1', 'u3']);
+      expect(result.items[0].lastSignInAt).toBe('2026-12-01T00:00:00Z');
+      expect(result.items[1].errorSkuIds).toEqual(['bp']);
+      expect(mockGraphClient.get.mock.calls[0][1]).toContain('signInActivity');
+    });
+
+    it('falls back to a read without sign-in data on 403 (no Entra ID P1)', async () => {
+      mockGraphClient.get
+        .mockRejectedValueOnce(new GraphApiError(403, 'Authentication_RequestFromNonPremiumTenantOrB2CTenant', 'premium'))
+        .mockResolvedValueOnce({ value: [graphUser({})] });
+      const result = await provider.listLicensedUsers(ctx);
+      expect(result.signInDataAvailable).toBe(false);
+      expect(result.items[0].lastSignInAt).toBeNull();
+      expect(mockGraphClient.get.mock.calls[1][1]).not.toContain('signInActivity');
+    });
+
+    it('propagates 401 on the fallback and 404/429 directly', async () => {
+      mockGraphClient.get.mockRejectedValueOnce(new GraphApiError(403, 'x', 'no')).mockRejectedValueOnce(new GraphApiError(401, 'InvalidAuthenticationToken', 'expired'));
+      await expect(provider.listLicensedUsers(ctx)).rejects.toMatchObject({ statusCode: 401 });
+      mockGraphClient.get.mockRejectedValueOnce(new GraphApiError(404, 'Request_ResourceNotFound', 'gone'));
+      await expect(provider.listLicensedUsers(ctx)).rejects.toMatchObject({ statusCode: 404 });
+      mockGraphClient.get.mockRejectedValueOnce(new GraphApiError(429, 'TooManyRequests', 'slow'));
+      await expect(provider.listLicensedUsers(ctx)).rejects.toMatchObject({ statusCode: 429 });
     });
   });
 

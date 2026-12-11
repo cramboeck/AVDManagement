@@ -15,7 +15,7 @@ function provider(over: { licenses?: UserLicense[]; usageLocation?: string | nul
   return {
     getUserLicenses: vi.fn(async () => over.licenses ?? []),
     getUsageLocation: vi.fn(async () => (over.usageLocation === undefined ? 'DE' : over.usageLocation)),
-    getAvailableSkus: vi.fn(async () => over.skus ?? [{ skuId: 'sku-bp', skuPartNumber: 'SPB', displayName: 'Microsoft 365 Business Premium', totalUnits: 10, consumedUnits: 4, availableUnits: 6 }]),
+    getAvailableSkus: vi.fn(async () => over.skus ?? [{ skuId: 'sku-bp', skuPartNumber: 'SPB', displayName: 'Microsoft 365 Business Premium', totalUnits: 10, consumedUnits: 4, availableUnits: 6, warningUnits: 0, suspendedUnits: 0 }]),
     assignLicense: vi.fn(async () => undefined),
     removeLicense: vi.fn(async () => undefined),
   };
@@ -32,7 +32,7 @@ describe('identity.assign-license preview', () => {
   });
 
   it('warns when no licenses are free', async () => {
-    registerIdentityJobs(provider({ skus: [{ skuId: 'sku-bp', skuPartNumber: 'SPB', displayName: 'BP', totalUnits: 5, consumedUnits: 5, availableUnits: 0 }] }) as unknown as IdentityProvider);
+    registerIdentityJobs(provider({ skus: [{ skuId: 'sku-bp', skuPartNumber: 'SPB', displayName: 'BP', totalUnits: 5, consumedUnits: 5, availableUnits: 0, warningUnits: 0, suspendedUnits: 0 }] }) as unknown as IdentityProvider);
     const preview = await getRegisteredJob('identity.assign-license')!.previewGenerator!({ ...base, payload });
     expect(preview.warnings.some((w) => w.includes('Keine freie Lizenz'))).toBe(true);
   });

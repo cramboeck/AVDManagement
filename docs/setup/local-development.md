@@ -113,6 +113,25 @@ Live bleiben: Scores, MFA-Report, Alerts, Anmelde- und Auditprotokolle,
 Wiederherstellungsschluessel, alle Jobs. `/health` meldet unter `inventory`,
 ob der Sync-Worker laeuft.
 
+## Lizenzen
+
+Seite **Lizenzen**, je Kunde und ueber alle Kunden (nur lesend):
+
+- Je Lizenz gekauft, vergeben, frei; lesbare Namen fuer die ueblichen SKUs
+  (vollstaendige Liste: `node scripts/update-sku-names.mjs` laedt Microsofts
+  CSV "Product names and service plan identifiers for licensing" und erzeugt
+  `packages/core/src/licenses/sku-names.generated.ts`).
+- Verlaengerung/Ablauf, Testversion, Kulanz und Sperre aus
+  `GET /directory/subscriptions` (`Organization.Read.All`).
+- Zurueckholbar: kostenpflichtige Lizenzen an deaktivierten Konten und an
+  Konten ohne Anmeldung seit 90 Tagen. Die Anmeldezeit braucht Entra ID P1
+  und `AuditLog.Read.All`; ohne beides zaehlen nur deaktivierte Konten.
+- Zuweisungsfehler (meist Gruppenlizenzen ohne freie Lizenz) aus
+  `licenseAssignmentStates`.
+- Kostenlose Angebote (Power Automate Free usw.) zaehlen nicht mit und sind
+  ausgeblendet. Ergebnis je Tenant 10 Minuten gehalten; "Aktualisieren"
+  liest neu.
+
 ## Gruppen
 
 Die Seite **Gruppen** zeigt Teams, Microsoft 365-, Sicherheits- und

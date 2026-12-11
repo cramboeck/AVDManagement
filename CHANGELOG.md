@@ -47,6 +47,15 @@ Alle nennenswerten Aenderungen an ZeroStress Cockpit. Format angelehnt an
 
 ### Hinzugefuegt
 
+- Lizenzuebersicht (Seite **Lizenzen**): je Kunde gekauft/vergeben/frei,
+  Verlaengerung und Status der Vertraege, Testversionen, Kulanz/Sperre,
+  Lizenzen an deaktivierten oder 90 Tage inaktiven Konten, Zuweisungsfehler;
+  Tab "Alle Kunden" mit Handlungsbedarf zuerst. Neue Endpunkte
+  `GET /tenants/:id/licenses/overview` und `GET /licenses`. Graph:
+  `Organization.Read.All`, `User.Read.All`, optional `AuditLog.Read.All`.
+- SKU-Namen korrigiert und erweitert (u. a. ENTERPRISEPACK ist Office 365 E3,
+  nicht Microsoft 365 E3); Generator fuer Microsofts vollstaendige Liste.
+
 - CI (GitHub Actions): Typpruefung, Tests mit Redis, Build von API und Web,
   `npm audit` (Produktion, ab hoch) und Bau beider Container bei jedem Push.
 
