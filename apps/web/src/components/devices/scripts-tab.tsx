@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
 import { useJobs } from '@/hooks/use-jobs';
@@ -10,10 +10,10 @@ import { ErrorState } from '@/components/ui/error-state';
 import { CapabilityNotice } from '@/components/identity/capability-notice';
 import { JobActionDialog } from '@/components/jobs/job-action-dialog';
 import { formatDateTime } from '@/components/identity/sign-in-table';
-import { Collapsible } from '@/components/ui/collapsible';
+import { DataTable, type ColumnDef } from '@/components/ui/data-table';
 import Link from 'next/link';
 import { SealedResult, entraObjectIdFromSid } from '@/components/devices/sealed-result';
-import type { Device, Job, ScriptLibraryStatus, ScriptRunResult, TenantScriptStatus, TenantScriptState } from '@zerostress/types';
+import type { Device, Job, ScriptCategory, ScriptLibraryStatus, ScriptRunResult, TenantScriptStatus, TenantScriptState } from '@zerostress/types';
 
 const stateLabels: Record<TenantScriptState, { label: string; className: string }> = {
   'in-sync': { label: 'Im Tenant aktuell', className: 'bg-success/10 text-success' },
@@ -21,9 +21,68 @@ const stateLabels: Record<TenantScriptState, { label: string; className: string 
   missing: { label: 'Wird beim ersten Lauf angelegt', className: 'bg-muted text-muted-foreground' },
 };
 
+const categoryLabels: Record<ScriptCategory, string> = {
+  updates: 'Windows-Updates',
+  software: 'Software',
+  system: 'System und Netzwerk',
+  security: 'Sicherheit',
+  hardware: 'Hardware',
+};
+const categoryOrder: ScriptCategory[] = ['updates', 'software', 'system', 'security', 'hardware'];
+
+// Phase eines Laufs, wie sie der Admin versteht
+type RunPhase = 'approval' | 'queued' | 'waiting-device' | 'done' | 'failed' | 'cancelled';
+
+function runPhase(job: Job): RunPhase {
+  switch (job.status) {
+    case 'pending_approval':
+    case 'pending_second_approval':
+      return 'approval';
+    case 'queued':
+      return 'queued';
+    case 'running':
+      return 'waiting-device';
+    case 'completed':
+      return 'done';
+    case 'cancelled':
+      return 'cancelled';
+    default:
+      return 'failed';
+  }
+}
+
+const phaseLabels: Record<RunPhase, { label: string; className: string }> = {
+  approval: { label: 'Wartet auf Freigabe', className: 'bg-warning/10 text-warning' },
+  queued: { label: 'In Warteschlange', className: 'bg-muted text-muted-foreground' },
+  'waiting-device': { label: 'Wartet auf das Geraet', className: 'bg-primary/10 text-primary' },
+  done: { label: 'Fertig', className: 'bg-success/10 text-success' },
+  failed: { label: 'Fehlgeschlagen', className: 'bg-destructive/10 text-destructive' },
+  cancelled: { label: 'Abgebrochen', className: 'bg-muted text-muted-foreground' },
+};
+
+function minutesSince(iso: string | null | undefined, now = Date.now()): number | null {
+  if (!iso) return null;
+  const t = Date.parse(iso);
+  return Number.isFinite(t) ? Math.max(0, Math.round((now - t) / 60_000)) : null;
+}
+
+function durationText(job: Job): string {
+  const start = Date.parse(job.startedAt ?? job.createdAt);
+  const end = job.completedAt ? Date.parse(job.completedAt) : Date.now();
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return '—';
+  const s = Math.max(0, Math.round((end - start) / 1000));
+  return s < 90 ? `${s} s` : `${Math.round(s / 60)} min`;
+}
+
+function PhaseBadge({ job }: { job: Job }) {
+  const phase = phaseLabels[runPhase(job)];
+  return <span className={clsx('inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium', phase.className)}>{phase.label}</span>;
+}
+
 export function ScriptsTab({ tenantId, device }: { tenantId: string; device: Device }) {
   const queryClient = useQueryClient();
   const [running, setRunning] = useState<TenantScriptStatus | null>(null);
+  const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
   const managedDeviceId = device.intune?.managedDeviceId ?? null;
 
   const scriptsQuery = useQuery({
@@ -33,6 +92,10 @@ export function ScriptsTab({ tenantId, device }: { tenantId: string; device: Dev
   });
 
   const jobsQuery = useJobs(tenantId, { type: 'device.run-script', managedDeviceId: managedDeviceId ?? undefined, limit: 100 }, { enabled: !!managedDeviceId });
+  const runs = useMemo(
+    () => (jobsQuery.data?.items ?? []).filter((j) => j.type === 'device.run-script' && j.payload.managedDeviceId === managedDeviceId),
+    [jobsQuery.data, managedDeviceId]
+  );
 
   if (!managedDeviceId) {
     return (
@@ -49,54 +112,81 @@ export function ScriptsTab({ tenantId, device }: { tenantId: string; device: Dev
     return <CapabilityNotice what="die Skriptbibliothek (Intune Remediations)" reason={status.reason} missingPermission={status.missingPermission} detail={status.detail} />;
   }
 
-  const runs = (jobsQuery.data?.items ?? []).filter((j) => j.type === 'device.run-script' && j.payload.managedDeviceId === managedDeviceId);
+  const scripts = status.data;
+  const byId = new Map(scripts.map((s) => [s.id, s]));
+  const selectedRun = runs.find((r) => r.id === selectedRunId) ?? null;
+  const lastSync = minutesSince(device.intune?.lastSyncAt ?? null);
+  const active = runs.filter((r) => ['pending_approval', 'pending_second_approval', 'queued', 'running'].includes(r.status)).length;
 
   return (
-    <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">
-        Skripte aus der Bibliothek der Konsole, ausgefuehrt als SYSTEM ueber Intune Remediations. Kein Freitext; Version und Pruefsumme jedes
-        Laufs stehen im Audit. Das Ergebnis kommt, sobald sich das Geraet bei Intune meldet.
-      </p>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <p className="max-w-3xl text-sm text-muted-foreground">
+          Skripte aus der Bibliothek der Konsole, ausgefuehrt als SYSTEM ueber Intune Remediations. Kein Freitext; Version und Pruefsumme jedes Laufs stehen im
+          Audit. Das Ergebnis kommt, sobald sich das Geraet bei Intune meldet.
+        </p>
+        <dl className="flex gap-4 text-xs">
+          <div>
+            <dt className="text-muted-foreground">Letzter Check-in</dt>
+            <dd className={clsx('font-medium', lastSync !== null && lastSync > 24 * 60 && 'text-warning')}>{lastSync === null ? 'unbekannt' : lastSync < 60 ? `vor ${lastSync} min` : `vor ${Math.round(lastSync / 60)} h`}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Aktive Laeufe</dt>
+            <dd className="font-medium">{active}</dd>
+          </div>
+        </dl>
+      </div>
 
-      {status.data.map((script) => {
-        const latest = runs.find((j) => j.payload.scriptId === script.id);
-        const state = stateLabels[script.tenantState];
-        return (
-          <section key={script.id} className="rounded-lg border p-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h2 className="font-medium">{script.displayName}</h2>
-                <p className="mt-0.5 text-sm text-muted-foreground">{script.description}</p>
-                <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  <span>Version {script.version}</span>
-                  <span className="font-mono" title={script.hash}>
-                    {script.hash.slice(0, 12)}
-                  </span>
-                  <span className={clsx('rounded-full px-2 py-0.5', state.className)}>{state.label}</span>
-                  {script.hasRemediation ? <span className="rounded-full bg-warning/10 px-2 py-0.5 text-warning">Veraendert das Geraet</span> : <span className="rounded-full bg-muted px-2 py-0.5">Nur lesend</span>}
-                </p>
-              </div>
-              <div className="flex gap-2">
-                {script.tenantScriptId && <IntuneStateButton tenantId={tenantId} scriptId={script.id} managedDeviceId={managedDeviceId} />}
-                <button onClick={() => setRunning(script)} className="rounded-md border px-3 py-1.5 text-sm hover:bg-accent">
-                  Ausfuehren
-                </button>
-              </div>
+      {categoryOrder
+        .filter((cat) => scripts.some((s) => s.category === cat))
+        .map((cat) => (
+          <section key={cat} className="space-y-2">
+            <h2 className="text-sm font-medium text-muted-foreground">{categoryLabels[cat]}</h2>
+            <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
+              {scripts
+                .filter((s) => s.category === cat)
+                .map((script) => (
+                  <ScriptCard
+                    key={script.id}
+                    script={script}
+                    latest={runs.find((j) => j.payload.scriptId === script.id) ?? null}
+                    tenantId={tenantId}
+                    managedDeviceId={managedDeviceId}
+                    onRun={() => setRunning(script)}
+                    onOpenRun={(id) => setSelectedRunId(id)}
+                  />
+                ))}
             </div>
-
-            {latest && (
-              <div className="mt-3 border-t pt-3">
-                <LatestRun job={latest} tenantId={tenantId} />
-              </div>
-            )}
           </section>
-        );
-      })}
+        ))}
+
+      <section className="space-y-2">
+        <h2 className="font-medium">Verlauf auf diesem Geraet</h2>
+        {jobsQuery.isLoading ? (
+          <LoadingTable rows={3} />
+        ) : jobsQuery.error ? (
+          <ErrorState error={jobsQuery.error as Error} onRetry={jobsQuery.refetch} />
+        ) : runs.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Noch keine Laeufe auf diesem Geraet.</p>
+        ) : (
+          <RunHistory runs={runs} scripts={byId} selectedId={selectedRunId} onSelect={setSelectedRunId} />
+        )}
+        {selectedRun && (
+          <RunDetail
+            job={selectedRun}
+            script={byId.get(selectedRun.payload.scriptId as TenantScriptStatus['id']) ?? null}
+            previous={runs.find((r) => r.payload.scriptId === selectedRun.payload.scriptId && r.status === 'completed' && Date.parse(r.createdAt) < Date.parse(selectedRun.createdAt)) ?? null}
+            tenantId={tenantId}
+            lastSyncAt={device.intune?.lastSyncAt ?? null}
+            onClose={() => setSelectedRunId(null)}
+          />
+        )}
+      </section>
 
       {running && (
         <JobActionDialog
           title={`${running.displayName} ausfuehren`}
-          description={`Auf ${device.name}. Version ${running.version}.`}
+          description={`Auf ${device.name}. Version ${running.version}. Ueblich etwa ${Math.max(1, Math.round(running.expectedDurationSeconds / 60))} min, sobald sich das Geraet meldet.`}
           confirmLabel="Skript starten"
           createJob={() =>
             api.post<Job>(`/tenants/${tenantId}/jobs/run-script`, {
@@ -114,6 +204,323 @@ export function ScriptsTab({ tenantId, device }: { tenantId: string; device: Dev
         />
       )}
     </div>
+  );
+}
+
+function ScriptCard({
+  script,
+  latest,
+  tenantId,
+  managedDeviceId,
+  onRun,
+  onOpenRun,
+}: {
+  script: TenantScriptStatus;
+  latest: Job | null;
+  tenantId: string;
+  managedDeviceId: string;
+  onRun: () => void;
+  onOpenRun: (id: string) => void;
+}) {
+  const state = stateLabels[script.tenantState];
+  return (
+    <article className="flex flex-col rounded-lg border p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="font-medium">{script.displayName}</h3>
+          <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground" title={script.description}>
+            {script.description}
+          </p>
+        </div>
+        <button onClick={onRun} className="shrink-0 rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+          Ausfuehren
+        </button>
+      </div>
+      <p className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+        {script.hasRemediation ? <span className="rounded-full bg-warning/10 px-2 py-0.5 text-warning">Veraendert das Geraet</span> : <span className="rounded-full bg-muted px-2 py-0.5">Nur lesend</span>}
+        {script.containsPersonalData && <span className="rounded-full bg-muted px-2 py-0.5">Personenbezogen, verschluesselt</span>}
+        <span className="rounded-full bg-muted px-2 py-0.5">ca. {Math.max(1, Math.round(script.expectedDurationSeconds / 60))} min</span>
+        <span className={clsx('rounded-full px-2 py-0.5', state.className)}>{state.label}</span>
+        <span className="font-mono" title={`SHA-256 ${script.hash}`}>
+          v{script.version} · {script.hash.slice(0, 8)}
+        </span>
+      </p>
+      <div className="mt-3 flex items-center justify-between gap-2 border-t pt-2 text-xs">
+        {latest ? (
+          <button onClick={() => onOpenRun(latest.id)} className="flex min-w-0 items-center gap-2 text-left hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <PhaseBadge job={latest} />
+            <span className="truncate text-muted-foreground">
+              {latest.status === 'completed' || latest.status === 'failed' ? resultHeadline(latest) : formatDateTime(latest.createdAt)}
+            </span>
+          </button>
+        ) : (
+          <span className="text-muted-foreground">Noch nie auf diesem Geraet gelaufen</span>
+        )}
+        {script.tenantScriptId && <IntuneStateButton tenantId={tenantId} scriptId={script.id} managedDeviceId={managedDeviceId} />}
+      </div>
+    </article>
+  );
+}
+
+function RunHistory({ runs, scripts, selectedId, onSelect }: { runs: Job[]; scripts: Map<string, TenantScriptStatus>; selectedId: string | null; onSelect: (id: string) => void }) {
+  const columns: ColumnDef<Job>[] = [
+    { id: 'time', header: 'Gestartet', accessor: (j) => j.createdAt, cell: (j) => formatDateTime(j.createdAt) },
+    { id: 'script', header: 'Skript', accessor: (j) => scripts.get(String(j.payload.scriptId))?.displayName ?? String(j.payload.scriptId) },
+    {
+      id: 'status',
+      header: 'Status',
+      accessor: (j) => phaseLabels[runPhase(j)].label,
+      filterOptions: Object.values(phaseLabels).map((p) => ({ value: p.label, label: p.label })),
+      filterLabel: 'Status',
+      cell: (j) => <PhaseBadge job={j} />,
+    },
+    { id: 'duration', header: 'Dauer', accessor: (j) => durationText(j), sortable: false, align: 'right' },
+    { id: 'by', header: 'Von', accessor: (j) => j.createdByEmail, className: 'text-xs' },
+    { id: 'result', header: 'Ergebnis', accessor: (j) => (j.status === 'completed' || j.status === 'failed' ? resultHeadline(j) : ''), sortable: false },
+  ];
+  return (
+    <DataTable
+      rows={runs}
+      columns={columns}
+      getRowId={(j) => j.id}
+      storageKey="device-script-runs"
+      initialSort={{ columnId: 'time', direction: 'desc' }}
+      initialPageSize={10}
+      searchPlaceholder="Skript, Ergebnis..."
+      onRowClick={(j) => onSelect(j.id)}
+      rowClassName={(j) => (j.id === selectedId ? 'bg-accent' : undefined)}
+      dense
+    />
+  );
+}
+
+type DetailTab = 'result' | 'raw' | 'timeline' | 'compare';
+
+function RunDetail({ job, script, previous, tenantId, lastSyncAt, onClose }: { job: Job; script: TenantScriptStatus | null; previous: Job | null; tenantId: string; lastSyncAt: string | null; onClose: () => void }) {
+  const [tab, setTab] = useState<DetailTab>('result');
+  const ref = useRef<HTMLDivElement>(null);
+  const result = job.result as unknown as ScriptRunResult | null;
+  // Beim Oeffnen (auch aus einer Karte weiter oben) in den sichtbaren Bereich holen
+  useEffect(() => {
+    setTab('result');
+    ref.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [job.id]);
+  const finished = job.status === 'completed' || job.status === 'failed';
+  const sealed = result?.sealed === true;
+  const tabs: Array<{ id: DetailTab; label: string; disabled?: boolean }> = [
+    { id: 'result', label: 'Ergebnis' },
+    { id: 'raw', label: 'Rohausgabe', disabled: !finished || sealed },
+    { id: 'timeline', label: 'Ablauf' },
+    { id: 'compare', label: 'Vergleich', disabled: !finished || sealed || !previous },
+  ];
+
+  return (
+    <div ref={ref} className="rounded-lg border">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <h3 className="truncate font-medium">{script?.displayName ?? String(job.payload.scriptId)}</h3>
+          <PhaseBadge job={job} />
+          <span className="text-xs text-muted-foreground">
+            {formatDateTime(job.createdAt)} · {job.createdByEmail}
+          </span>
+        </div>
+        <button onClick={onClose} className="rounded-md border px-2 py-1 text-xs hover:bg-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          Schliessen
+        </button>
+      </div>
+      <div role="tablist" className="flex gap-1 border-b px-3">
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            role="tab"
+            aria-selected={tab === t.id}
+            disabled={t.disabled}
+            onClick={() => setTab(t.id)}
+            className={clsx('-mb-px border-b-2 px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40', tab === t.id ? 'border-primary font-medium' : 'border-transparent text-muted-foreground hover:text-foreground')}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <div className="p-4">
+        {tab === 'result' &&
+          (!finished ? (
+            <WaitingInfo job={job} script={script} lastSyncAt={lastSyncAt} />
+          ) : sealed ? (
+            <SealedResult tenantId={tenantId} jobId={job.id} result={result as ScriptRunResult} render={(r) => <ScriptResultView result={r} error={job.error} />} />
+          ) : (
+            <ScriptResultView result={result} error={job.error} />
+          ))}
+        {tab === 'raw' && <RawOutput job={job} result={result} />}
+        {tab === 'timeline' && <Timeline job={job} result={result} />}
+        {tab === 'compare' && previous && <CompareRuns current={result} previous={previous} />}
+      </div>
+    </div>
+  );
+}
+
+function WaitingInfo({ job, script, lastSyncAt }: { job: Job; script: TenantScriptStatus | null; lastSyncAt: string | null }) {
+  const phase = runPhase(job);
+  const waited = minutesSince(job.startedAt ?? job.createdAt) ?? 0;
+  const expected = script ? Math.max(1, Math.round(script.expectedDurationSeconds / 60)) : null;
+  const lastSync = minutesSince(lastSyncAt);
+  if (phase === 'approval') return <p className="text-sm">Der Lauf wartet auf eine Freigabe unter Jobs.</p>;
+  if (phase === 'queued') return <p className="text-sm">Der Lauf steht in der Warteschlange und startet gleich.</p>;
+  if (phase === 'cancelled') return <p className="text-sm text-muted-foreground">Der Lauf wurde abgebrochen.</p>;
+  return (
+    <div className="space-y-2 text-sm">
+      <p>
+        An Intune uebergeben, das Geraet holt das Skript beim naechsten Kontakt ab. Wartet seit {waited} min{expected !== null && <> (ueblich etwa {expected} min)</>}.
+      </p>
+      {lastSync !== null && lastSync > 60 && (
+        <p className="rounded-md border border-warning/30 bg-warning/10 px-3 py-2">
+          Das Geraet hat sich zuletzt vor {lastSync < 24 * 60 ? `${Math.round(lastSync / 60)} h` : `${Math.round(lastSync / 1440)} Tagen`} bei Intune gemeldet. Ist es aus oder offline, kommt das Ergebnis erst
+          danach.
+        </p>
+      )}
+    </div>
+  );
+}
+
+function RawOutput({ job, result }: { job: Job; result: ScriptRunResult | null }) {
+  const [copied, setCopied] = useState(false);
+  const text = result?.outputJson ? JSON.stringify(result.outputJson, null, 2) : (result?.output ?? job.error ?? '');
+  const isJson = !!result?.outputJson;
+  const download = () => {
+    const blob = new Blob([text], { type: isJson ? 'application/json' : 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${String(job.payload.scriptId)}-${job.id.slice(0, 8)}.${isJson ? 'json' : 'txt'}`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      setCopied(false);
+    }
+  };
+  if (!text) return <p className="text-sm text-muted-foreground">Keine Ausgabe.</p>;
+  return (
+    <div className="space-y-2">
+      <div className="flex gap-2">
+        <button onClick={copy} className="rounded-md border px-2.5 py-1 text-xs hover:bg-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          {copied ? 'Kopiert' : 'Kopieren'}
+        </button>
+        <button onClick={download} className="rounded-md border px-2.5 py-1 text-xs hover:bg-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          Herunterladen
+        </button>
+      </div>
+      {(result?.detectionError || result?.remediationError) && (
+        <pre className="overflow-x-auto rounded-md border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive">{[result.detectionError, result.remediationError].filter(Boolean).join('\n')}</pre>
+      )}
+      <pre className="max-h-[28rem] overflow-auto rounded-md bg-muted p-3 text-xs">{text}</pre>
+    </div>
+  );
+}
+
+function Timeline({ job, result }: { job: Job; result: ScriptRunResult | null }) {
+  const steps: Array<{ label: string; at: string | null | undefined; hint?: string }> = [
+    { label: 'Angefordert', at: job.createdAt, hint: job.createdByEmail },
+    ...(job.approvals ?? []).map((a) => ({ label: 'Freigegeben', at: a.at, hint: a.email })),
+    { label: 'Gestartet', at: job.startedAt },
+    { label: 'An Intune uebergeben', at: result?.requestedAt },
+    { label: 'Geraet hat gemeldet', at: result?.deviceReportedAt },
+    { label: 'In Graph sichtbar', at: result?.observedAt, hint: 'Verzug der Intune-Berichte' },
+    { label: job.status === 'failed' ? 'Fehlgeschlagen' : 'Abgeschlossen', at: job.completedAt },
+  ];
+  return (
+    <ol className="space-y-2 text-sm">
+      {steps.map((s, i) => (
+        <li key={`${s.label}-${i}`} className="flex gap-3">
+          <span className={clsx('mt-1.5 h-2 w-2 shrink-0 rounded-full', s.at ? 'bg-primary' : 'bg-muted-foreground/30')} />
+          <span className="w-44 shrink-0">{s.label}</span>
+          <span className={clsx('tabular-nums', !s.at && 'text-muted-foreground')}>{s.at ? formatDateTime(s.at) : 'noch nicht'}</span>
+          {s.hint && s.at && <span className="truncate text-xs text-muted-foreground">{s.hint}</span>}
+        </li>
+      ))}
+      {result?.possiblyStale && <li className="text-xs text-warning">Wartezeit abgelaufen: gezeigt wird der letzte bekannte Zustand, er kann von einem frueheren Lauf stammen.</li>}
+    </ol>
+  );
+}
+
+// Flache Pfade fuer den Vergleich zweier Ergebnisse ("adapters.0.ipv4" -> Wert)
+function flatten(value: unknown, prefix = '', out: Map<string, string> = new Map()): Map<string, string> {
+  if (value !== null && typeof value === 'object') {
+    const entries = Array.isArray(value) ? value.map((v, i) => [String(i), v] as const) : Object.entries(value as Record<string, unknown>);
+    for (const [k, v] of entries) flatten(v, prefix ? `${prefix}.${k}` : k, out);
+    if (entries.length === 0 && prefix) out.set(prefix, Array.isArray(value) ? '[]' : '{}');
+  } else if (prefix) {
+    out.set(prefix, value === null || value === undefined ? '—' : String(value));
+  }
+  return out;
+}
+
+// Zeitangaben aendern sich bei jedem Lauf und sind kein inhaltlicher Unterschied
+const VOLATILE = /(time|date|at|uptime|generated|timestamp)$/i;
+const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+
+function isVolatile(key: string, before: string | undefined, after: string | undefined): boolean {
+  if (VOLATILE.test(key.split('.').pop() ?? '')) return true;
+  // Feld mit Zeitstempel in beiden Laeufen (z. B. lastSearch)
+  return before !== undefined && after !== undefined && ISO_TIME.test(before) && ISO_TIME.test(after);
+}
+
+function CompareRuns({ current, previous }: { current: ScriptRunResult | null; previous: Job }) {
+  const prev = previous.result as unknown as ScriptRunResult | null;
+  if (!current?.outputJson || !prev?.outputJson) return <p className="text-sm text-muted-foreground">Vergleich nur fuer strukturierte Ergebnisse.</p>;
+  const a = flatten(prev.outputJson);
+  const b = flatten(current.outputJson);
+  const keys = Array.from(new Set([...a.keys(), ...b.keys()])).filter((k) => !isVolatile(k, a.get(k), b.get(k)));
+  const changes = keys.filter((k) => a.get(k) !== b.get(k)).sort();
+  return (
+    <div className="space-y-2 text-sm">
+      <p className="text-xs text-muted-foreground">Gegenueber dem Lauf vom {formatDateTime(previous.createdAt)}. Zeitangaben sind ausgenommen.</p>
+      {changes.length === 0 ? (
+        <p>Keine inhaltlichen Aenderungen.</p>
+      ) : (
+        <table className="w-full text-xs">
+          <thead>
+            <tr className="border-b text-left text-muted-foreground">
+              <th className="py-1 pr-3 font-normal">Feld</th>
+              <th className="py-1 pr-3 font-normal">Vorher</th>
+              <th className="py-1 font-normal">Jetzt</th>
+            </tr>
+          </thead>
+          <tbody>
+            {changes.slice(0, 200).map((k) => (
+              <tr key={k} className="border-b last:border-0">
+                <td className="py-1 pr-3 font-mono">{k}</td>
+                <td className={clsx('py-1 pr-3', !a.has(k) && 'text-muted-foreground')}>{a.get(k) ?? 'neu'}</td>
+                <td className={clsx('py-1', !b.has(k) && 'text-muted-foreground')}>{b.get(k) ?? 'entfernt'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {changes.length > 200 && <p className="text-xs text-muted-foreground">Nur die ersten 200 Aenderungen.</p>}
+    </div>
+  );
+}
+
+/** Beliebiges Ergebnis als Schluessel/Wert-Tabelle statt rohem JSON. */
+function KeyValueView({ data }: { data: Record<string, unknown> }) {
+  const rows = Array.from(flatten(data).entries()).filter(([k]) => k !== 'schema');
+  return (
+    <table className="w-full text-xs">
+      <tbody>
+        {rows.slice(0, 300).map(([k, v]) => (
+          <tr key={k} className="border-b last:border-0">
+            <td className="py-1 pr-3 align-top font-mono text-muted-foreground">{k}</td>
+            <td className="py-1 break-all">{v}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
@@ -138,25 +545,28 @@ function IntuneStateButton({ tenantId, scriptId, managedDeviceId }: { tenantId: 
           setOpen(true);
           if (open) void query.refetch();
         }}
-        className="rounded-md border px-3 py-1.5 text-sm text-muted-foreground hover:bg-accent"
+        className="shrink-0 text-muted-foreground hover:text-foreground hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         title="Zeigt den aktuellen Zustand laut Intune, ohne einen Lauf zu starten"
       >
         Intune-Zustand
       </button>
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={() => setOpen(false)}>
-          <div className="max-h-[80vh] w-full max-w-2xl overflow-auto rounded-lg border bg-background p-4 shadow-lg" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+          <div className="max-h-[80vh] w-full max-w-2xl overflow-auto rounded-lg border bg-background p-4 shadow-lg" role="dialog" aria-modal="true" aria-label="Zustand laut Intune" onClick={(e) => e.stopPropagation()}>
             <div className="mb-2 flex items-center justify-between">
               <h3 className="font-medium">Zustand laut Intune</h3>
-              <button onClick={() => setOpen(false)} className="rounded-md border px-2 py-1 text-xs hover:bg-accent">
+              <button onClick={() => setOpen(false)} autoFocus className="rounded-md border px-2 py-1 text-xs hover:bg-accent">
                 Schliessen
               </button>
             </div>
             {query.isFetching && <LoadingTable rows={2} />}
             {query.error && <p className="text-sm text-destructive">{(query.error as Error).message}</p>}
-            {query.data && !query.isFetching && (
-              <pre className="overflow-x-auto rounded-md bg-muted p-3 text-xs">{JSON.stringify(query.data, null, 2)}</pre>
-            )}
+            {query.data && !query.isFetching &&
+              (query.data.data?.state ? (
+                <KeyValueView data={query.data.data.state} />
+              ) : (
+                <p className="text-sm text-muted-foreground">Intune meldet fuer dieses Skript auf diesem Geraet noch keinen Zustand.</p>
+              ))}
           </div>
         </div>
       )}
@@ -191,42 +601,6 @@ function resultHeadline(job: Job): string {
     default:
       return 'Ergebnis vorhanden';
   }
-}
-
-function LatestRun({ job, tenantId }: { job: Job; tenantId: string }) {
-  const label =
-    job.status === 'completed'
-      ? 'Letztes Ergebnis'
-      : job.status === 'failed'
-        ? 'Letzter Lauf fehlgeschlagen'
-        : job.status === 'pending_approval'
-          ? 'Wartet auf Freigabe'
-          : 'Lauf aktiv';
-  const finished = job.status === 'completed' || job.status === 'failed';
-  if (!finished) {
-    return (
-      <p className="text-xs text-muted-foreground">
-        {label} · {formatDateTime(job.createdAt)} · {job.createdByEmail}
-      </p>
-    );
-  }
-  return (
-    <Collapsible
-      summary={
-        <span className={clsx(job.status === 'failed' && 'text-destructive')}>
-          {label}: {resultHeadline(job)}
-        </span>
-      }
-      aside={`${formatDateTime(job.completedAt ?? job.createdAt)} · ${job.createdByEmail}`}
-      defaultOpen={job.status === 'failed'}
-    >
-      {(job.result as unknown as ScriptRunResult | null)?.sealed ? (
-        <SealedResult tenantId={tenantId} jobId={job.id} result={job.result as unknown as ScriptRunResult} render={(r) => <ScriptResultView result={r} error={job.error} />} />
-      ) : (
-        <ScriptResultView result={job.result as unknown as ScriptRunResult | null} error={job.error} />
-      )}
-    </Collapsible>
-  );
 }
 
 const KNOWN_SCHEMAS = new Set(['zsc.update-status/1', 'zsc.update-scan/1', 'zsc.system-info/1', 'zsc.winget-updates/1', 'zsc.winget-inventory/1', 'zsc.winget-install/1', 'zsc.app-uninstall/1', 'zsc.restart-prompt/1', 'zsc.monitor/1', 'zsc.network-info/1', 'zsc.storage-info/1', 'zsc.local-admins/1', 'zsc.battery-info/1', 'zsc.hardening/1']);
@@ -344,13 +718,13 @@ export function ScriptResultView({ result, error }: { result: ScriptRunResult | 
       {json && schema === 'zsc.winget-install/1' && <WingetInstallResult data={json} />}
       {json && schema === 'zsc.winget-inventory/1' && <WingetInventoryResult data={json} />}
       {json && schema === 'zsc.app-uninstall/1' && <AppUninstallResult data={json} />}
-      {json && schema === 'zsc.monitor/1' && <pre className="overflow-x-auto rounded-md bg-muted p-3 text-xs">{JSON.stringify(json, null, 2)}</pre>}
+      {json && schema === 'zsc.monitor/1' && <KeyValueView data={json} />}
       {json && schema === 'zsc.network-info/1' && <NetworkInfoResult data={json} />}
       {json && schema === 'zsc.storage-info/1' && <StorageInfoResult data={json} />}
       {json && schema === 'zsc.local-admins/1' && <LocalAdminsResult data={json} />}
       {json && schema === 'zsc.battery-info/1' && <BatteryResult data={json} />}
       {json && schema === 'zsc.hardening/1' && <HardeningResult data={json} />}
-      {json && !KNOWN_SCHEMAS.has(schema ?? '') && <pre className="overflow-x-auto rounded-md bg-muted p-3 text-xs">{JSON.stringify(json, null, 2)}</pre>}
+      {json && !KNOWN_SCHEMAS.has(schema ?? '') && <KeyValueView data={json} />}
     </div>
   );
 }

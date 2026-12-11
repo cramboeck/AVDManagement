@@ -1809,9 +1809,13 @@ export interface DeviceSoftwareSet {
 
 export type DeviceSoftwareInventory = CapabilityResult<DeviceSoftwareSet>;
 
+// Gruppierung der Bibliothek in der Oberflaeche
+export type ScriptCategory = 'updates' | 'software' | 'system' | 'security' | 'hardware';
+
 export interface ScriptLibraryEntry {
   id: LibraryScriptId;
   displayName: string;
+  category: ScriptCategory;
   description: string;
   version: string;
   // SHA-256 ueber Version, Erkennungs- und Behebungsskript

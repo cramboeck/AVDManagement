@@ -40,7 +40,7 @@ KW 1   4.-8.1.     R1.0-RC Live-Test     Testplan, Fehler beheben, Schreiben fre
 danach             R1.1+ Ausbau          Server (Arc), Modul-Registry, Abrechnung ADN
 ```
 
-### R0.9 Haertung (KW 50)
+### R0.9 Haertung (KW 50) - erledigt 11.12.
 
 | # | Aufgabe | Warum | Ergebnis |
 |---|---|---|---|
@@ -65,7 +65,7 @@ danach             R1.1+ Ausbau          Server (Arc), Modul-Registry, Abrechnun
 | # | Aufgabe | Stand |
 |---|---|---|
 | 1 | Lizenzuebersicht je Kunde und ueber alle Kunden | erledigt 11.12. |
-| 2 | Skriptansicht: Verlauf als Tabelle, Ablaufphasen, Ergebnis-Reiter, Vergleich, Kategorien | offen |
+| 2 | Skriptansicht: Verlauf als Tabelle, Ablaufphasen, Ergebnis-Reiter, Vergleich, Kategorien | erledigt 11.12. |
 
 ### Probelauf (24.12. bis 1.1.)
 

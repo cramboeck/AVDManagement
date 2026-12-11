@@ -10,7 +10,7 @@
 
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import type { LibraryScriptId, ScriptLibraryEntry } from '@zerostress/types';
+import type { LibraryScriptId, ScriptCategory, ScriptLibraryEntry } from '@zerostress/types';
 
 export const SCRIPT_PREFIX = 'ZSC-';
 export const SCRIPT_PUBLISHER = 'ZeroStress Cockpit';
@@ -18,6 +18,7 @@ export const SCRIPT_PUBLISHER = 'ZeroStress Cockpit';
 interface ScriptDefinition {
   id: LibraryScriptId;
   displayName: string;
+  category: ScriptCategory;
   description: string;
   version: string;
   detectionFile: string;
@@ -35,6 +36,7 @@ export interface LoadedScript extends ScriptLibraryEntry {
 const definitions: ScriptDefinition[] = [
   {
     id: 'update-status',
+    category: 'updates',
     displayName: 'Update-Stand',
     description:
       'Liest ausstehende Windows-Updates aus dem lokalen Update-Cache (ohne Online-Scan), meldet Neustartbedarf und die letzten Such- und Installationszeitpunkte.',
@@ -46,6 +48,7 @@ const definitions: ScriptDefinition[] = [
   },
   {
     id: 'update-scan',
+    category: 'updates',
     displayName: 'Update-Scan starten',
     description:
       'Fuehrt einen Online-Scan gegen die konfigurierte Updatequelle aus (Windows Update, WSUS oder Windows Update for Business) und meldet das Ergebnis. Installiert nichts.',
@@ -57,6 +60,7 @@ const definitions: ScriptDefinition[] = [
   },
   {
     id: 'system-info',
+    category: 'system',
     displayName: 'Systeminfo',
     description:
       'Technischer Zustand: Betriebssystem, Laufzeit, Neustartbedarf, Systemlaufwerk, Speicher, Firmware, TPM, Secure Boot, BitLocker- und Defender-Status. Ohne Benutzerdaten.',
@@ -68,6 +72,7 @@ const definitions: ScriptDefinition[] = [
   },
   {
     id: 'winget-updates',
+    category: 'software',
     displayName: 'Software-Updates mit winget pruefen',
     description:
       'Fragt winget auf dem Geraet nach verfuegbaren Updates fuer installierte Software (Maschinenkontext, Quelle winget). Installiert nichts. Braucht den App Installer auf dem Geraet.',
@@ -79,6 +84,7 @@ const definitions: ScriptDefinition[] = [
   },
   {
     id: 'winget-inventory',
+    category: 'software',
     displayName: 'winget-Inventar',
     description:
       'Listet installierte Software, die winget der Quelle winget zuordnen kann, als Paket-Ids (Maschinenkontext). Grundlage fuer Aktualisieren und Deinstallieren je Zeile. Installiert nichts. Braucht den App Installer auf dem Geraet.',
@@ -90,6 +96,7 @@ const definitions: ScriptDefinition[] = [
   },
   {
     id: 'network-info',
+    category: 'system',
     displayName: 'Netzwerkinfo',
     description:
       'Aktive Netzwerkadapter mit IPv4, Praefix, Gateway, DNS, DHCP, MAC, Verbindungsart und Geschwindigkeit, bei WLAN die SSID; Domaene und WinHTTP-Proxy. Nur lesend.',
@@ -101,6 +108,7 @@ const definitions: ScriptDefinition[] = [
   },
   {
     id: 'storage-info',
+    category: 'system',
     displayName: 'Speicherinfo',
     description: 'Alle festen Laufwerke mit Belegung und Zustand sowie die physischen Datentraeger mit Typ, Bus, Groesse, Zustand und Firmware. Nur lesend.',
     version: '1.0.0',
@@ -111,6 +119,7 @@ const definitions: ScriptDefinition[] = [
   },
   {
     id: 'local-admins',
+    category: 'security',
     displayName: 'Lokale Administratoren',
     description:
       'Mitglieder der lokalen Gruppe Administratoren mit Herkunft (lokal, Entra, Domaene), Klasse, SID und bei lokalen Konten Status und letzter Anmeldung. Personenbezogen: Ergebnis wird verschluesselt gespeichert, jede Anzeige protokolliert.',
@@ -123,6 +132,7 @@ const definitions: ScriptDefinition[] = [
   },
   {
     id: 'battery-info',
+    category: 'hardware',
     displayName: 'Akkuzustand',
     description: 'Auslegungs- und Vollladekapazitaet, Gesundheit in Prozent, Ladezyklen, Ladestand und Status je Akku. Geraete ohne Akku melden das. Nur lesend.',
     version: '1.0.0',
@@ -133,6 +143,7 @@ const definitions: ScriptDefinition[] = [
   },
   {
     id: 'monitor',
+    category: 'system',
     displayName: 'Geraete-Monitor',
     description:
       'Fuer den stuendlichen Zeitplan: Laufzeit, Neustartbedarf, freier Speicher je Laufwerk, gestoppte automatische Dienste, Datentraeger- und Hardwarefehler (24 h), ablaufende Geraetezertifikate, Defender-Signaturstand. Nur lesend; Schwellen und Alerts setzt die Konsole.',
@@ -144,6 +155,7 @@ const definitions: ScriptDefinition[] = [
   },
   {
     id: 'hardening',
+    category: 'security',
     displayName: 'Geraete-Haertung',
     description:
       'Fuer den taeglichen Zeitplan: 26 Haertungskontrollen aus der Microsoft-Sicherheitsbaseline (SMB, LLMNR, Anmeldeinformationsschutz, NTLM, UAC, Firewall, RDP, PowerShell-Protokollierung, BitLocker, Secure Boot, Defender, integrierte Konten). Nur lesend; meldet die Ids nicht erfuellter Kontrollen.',
@@ -183,6 +195,7 @@ export function loadScriptLibrary(): LoadedScript[] {
     return {
       id: def.id,
       displayName: def.displayName,
+      category: def.category,
       description: def.description,
       version: def.version,
       hash: computeScriptHash(def.version, detectionScript, remediationScript),

@@ -47,6 +47,15 @@ Alle nennenswerten Aenderungen an ZeroStress Cockpit. Format angelehnt an
 
 ### Hinzugefuegt
 
+- Skriptansicht im Geraet neu: Bibliothek nach Kategorien (Updates, Software,
+  System, Sicherheit, Hardware) mit Kennzeichnung "nur lesend/veraendert",
+  personenbezogen und ueblicher Dauer; letzter Check-in des Geraets; Verlauf
+  aller Laeufe als Tabelle (Status, Dauer, wer, Kurzergebnis); Detail mit
+  Reitern Ergebnis, Rohausgabe (kopieren, herunterladen), Ablauf
+  (angefordert bis in Graph sichtbar) und Vergleich mit dem vorigen Lauf
+  (ohne Zeitangaben). Wartende Laeufe erklaeren, worauf sie warten.
+  Intune-Zustand und unbekannte Ergebnisse als Tabelle statt rohem JSON.
+
 - Lizenzuebersicht (Seite **Lizenzen**): je Kunde gekauft/vergeben/frei,
   Verlaengerung und Status der Vertraege, Testversionen, Kulanz/Sperre,
   Lizenzen an deaktivierten oder 90 Tage inaktiven Konten, Zuweisungsfehler;
