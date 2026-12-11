@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { use, useState } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
@@ -62,7 +62,9 @@ const deviceColumns: ColumnDef<AppDeviceStatus>[] = [
   { id: 'modified', header: 'Zuletzt gemeldet', accessor: (s) => (s.lastModifiedAt ? new Date(s.lastModifiedAt) : null), cell: (s) => <span className="text-muted-foreground">{s.lastModifiedAt ? formatDateTime(s.lastModifiedAt) : '—'}</span> },
 ];
 
-export default function AppDetailPage({ params }: { params: { appId: string } }) {
+export default function AppDetailPage({ params: paramsPromise }: { params: Promise<{ appId: string }> }) {
+  // Next 16: params kommt als Promise
+  const params = use(paramsPromise);
   const appId = decodeURIComponent(params.appId);
   const { activeTenant, isLoading: tenantLoading } = useTenant();
   const queryClient = useQueryClient();

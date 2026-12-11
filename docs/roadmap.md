@@ -44,7 +44,7 @@ danach             R1.1+ Ausbau          Server (Arc), Modul-Registry, Abrechnun
 
 | # | Aufgabe | Warum | Ergebnis |
 |---|---|---|---|
-| 1 | Hauptversionen: Next.js 14 auf 15, drizzle-orm, zod, msal-node, hono, postcss, uuid | `npm audit` meldet u. a. eine kritische Luecke in Next.js 14; nur mit Hauptversion behebbar | `npm audit --omit=dev` ohne kritische/hohe Treffer, alle Tests gruen |
+| 1 | **Erledigt 11.12.:** Hauptversionen: Next.js 14 auf 16 (React 19), drizzle-orm, zod, msal-node, hono, postcss, uuid | `npm audit` meldet u. a. eine kritische Luecke in Next.js 14; nur mit Hauptversion behebbar | `npm audit --omit=dev` ohne kritische/hohe Treffer, alle Tests gruen |
 | 2 | CI auf GitHub Actions: Typpruefung, Tests (mit Redis), Web-Build, `npm audit` | Bisher prueft nur der lokale Lauf; ein Push darf nichts kaputt machen, ohne dass es auffaellt | Jeder Push zeigt gruen/rot |
 | 3 | Container fuer API und Web (Dockerfile, Compose-Profil `prod`) | Ein Weg fuer lokal und Server; keine Node-Version auf dem Host | `docker compose --profile prod up --build` startet alles; keine Secrets im Image |
 | 4 | Schema-Migrationen statt `db:push` fuer den Server | `db:push` fragt interaktiv und kann Daten loeschen | Versionierte Migrationen, Startskript wendet sie an |

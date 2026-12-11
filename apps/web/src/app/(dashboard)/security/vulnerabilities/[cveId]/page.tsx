@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { use, useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
@@ -59,7 +59,9 @@ function derivePriority(detail: CveDetail): { priority: Priority; reasons: strin
   return { priority: 'niedrig', reasons };
 }
 
-export default function CveDetailPage({ params }: { params: { cveId: string } }) {
+export default function CveDetailPage({ params: paramsPromise }: { params: Promise<{ cveId: string }> }) {
+  // Next 16: params kommt als Promise
+  const params = use(paramsPromise);
   const cveId = decodeURIComponent(params.cveId).toUpperCase();
   const { activeTenant, isLoading: tenantLoading } = useTenant();
   const queryClient = useQueryClient();

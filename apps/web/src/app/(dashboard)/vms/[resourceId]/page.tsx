@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { use, useState } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTenant } from '@/hooks/use-tenant';
@@ -13,7 +13,9 @@ import { ResizeDialog, VmActionDialog, type VmAction } from '@/components/vms/vm
 import { PowerBadge } from '@/components/vms/power-badge';
 import type { AzureVmDetail } from '@zerostress/types';
 
-export default function VmDetailPage({ params }: { params: { resourceId: string } }) {
+export default function VmDetailPage({ params: paramsPromise }: { params: Promise<{ resourceId: string }> }) {
+  // Next 16: params kommt als Promise
+  const params = use(paramsPromise);
   const resourceId = decodeURIComponent(params.resourceId);
   const { activeTenant, isLoading: tenantLoading } = useTenant();
   const queryClient = useQueryClient();

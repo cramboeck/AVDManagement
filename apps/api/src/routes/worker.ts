@@ -124,7 +124,7 @@ const exchangeCompleteSchema = z.object({
   success: z.boolean(),
   log: z.string().max(200_000).default(''),
   error: z.string().max(4000).nullable().default(null),
-  result: z.record(z.unknown()).nullable().default(null),
+  result: z.record(z.string(), z.unknown()).nullable().default(null),
 });
 
 app.post('/exchange/:jobId/complete', validate('json', exchangeCompleteSchema), async (c) => {

@@ -75,7 +75,7 @@ Verbindlich festgelegt in [CLAUDE.md](CLAUDE.md):
 ```
                  Browser (Techniker, Entra-Login)
                               |
-                    apps/web  (Next.js 14, Port 3002)
+                    apps/web  (Next.js 16, Port 3002)
                               |  Cookie-Sitzung, CSRF-Header
                     apps/api  (Hono, Port 3001)
                      |        |          |
@@ -149,8 +149,8 @@ Schritt fuer Schritt, inklusive Defender-API und Azure-RBAC:
 ```powershell
 npx tsc --noEmit -p packages/core/tsconfig.json     # Typpruefung Core
 npx tsc --noEmit -p apps/api/tsconfig.dev.json      # Typpruefung API
-npx vitest run --root packages/core                 # Tests Core
-npx vitest run --root apps/api                      # Tests API
+npm test --workspace=@zerostress/core              # Tests Core (Redis fuer Integrationstests: TEST_REDIS_URL)
+npm test --workspace=@zerostress/api               # Tests API
 cd apps/web; npx tsc --noEmit; npx next build       # Oberflaeche
 ```
 
@@ -211,8 +211,8 @@ Ehrlich festgehalten, damit niemand mehr erwartet, als da ist:
   Aenderungen an Routen, Navigation und Job-Registrierung.
 - **Windows 365:** Cloud PCs werden noch nicht abgefragt; sie erscheinen nur
   als Intune-Geraete.
-- **Abhaengigkeiten:** `npm audit` meldet Hinweise, die nur mit
-  Hauptversionen (Next.js, drizzle-orm, zod, msal-node) zu beheben sind.
+- **Abhaengigkeiten:** `npm audit` meldet noch mittlere Hinweise in
+  drizzle-kit (nur Entwicklungswerkzeug, nicht im Produktivbetrieb).
 - **Betrieb:** Anleitung fuer den Server hinter NetBird liegt vor, ist aber
   noch nicht auf dem Zielsystem durchgespielt; ein externer Pentest steht aus.
 - **Nur-Lese-App je Tenant:** Die Sperre wirkt in der Konsole. Eine

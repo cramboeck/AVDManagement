@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { use, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -19,7 +19,9 @@ import type { AppPackage, BuildJob } from '@zerostress/types';
 
 const buildStatusLabels: Record<BuildJob['status'], string> = { queued: 'wartet', claimed: 'angenommen', building: 'baut', succeeded: 'erfolgreich', failed: 'fehlgeschlagen' };
 
-export default function PackageDetailPage({ params }: { params: { packageId: string } }) {
+export default function PackageDetailPage({ params: paramsPromise }: { params: Promise<{ packageId: string }> }) {
+  // Next 16: params kommt als Promise
+  const params = use(paramsPromise);
   const packageId = params.packageId;
   const router = useRouter();
   const queryClient = useQueryClient();

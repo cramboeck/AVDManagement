@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { use, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -29,7 +29,9 @@ const memberTypeLabels: Record<GroupMemberType, string> = {
 
 type Pending = { action: MembershipAction; target: { objectId: string; objectDisplayName: string; objectUpn: string | null } } | { action: 'add-member' | 'add-owner'; pick: true };
 
-export default function GroupDetailPage({ params }: { params: { groupId: string } }) {
+export default function GroupDetailPage({ params: paramsPromise }: { params: Promise<{ groupId: string }> }) {
+  // Next 16: params kommt als Promise
+  const params = use(paramsPromise);
   const groupId = decodeURIComponent(params.groupId);
   const { activeTenant, isLoading: tenantLoading } = useTenant();
   const router = useRouter();

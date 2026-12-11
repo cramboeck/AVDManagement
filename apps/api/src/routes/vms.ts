@@ -85,7 +85,7 @@ const deploySchema = z.object({
   subscriptionName: z.string().max(200).default(''),
   resourceGroup: z.string().regex(/^[A-Za-z0-9._()-]{1,90}$/),
   location: LOCATION,
-  parameters: z.record(z.unknown()).default({}),
+  parameters: z.record(z.string(), z.unknown()).default({}),
 });
 
 const actionTypes: Record<string, string> = { start: 'vm.start', stop: 'vm.stop', restart: 'vm.restart' };

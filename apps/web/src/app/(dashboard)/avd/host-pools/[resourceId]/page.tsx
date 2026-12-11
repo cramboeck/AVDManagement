@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { use, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTenant } from '@/hooks/use-tenant';
 import { api } from '@/lib/api';
@@ -342,11 +342,9 @@ function BulkHostResult({ job }: { job: Job }) {
   );
 }
 
-export default function HostPoolDetailPage({
-  params,
-}: {
-  params: { resourceId: string };
-}) {
+export default function HostPoolDetailPage({ params: paramsPromise }: { params: Promise<{ resourceId: string }> }) {
+  // Next 16: params kommt als Promise
+  const params = use(paramsPromise);
   // Die Liste verlinkt die vollstaendige ARM-Resource-ID URL-kodiert als ein Segment
   const resourceId = decodeURIComponent(params.resourceId);
   const { activeTenant, isLoading: tenantLoading } = useTenant();

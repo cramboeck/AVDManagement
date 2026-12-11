@@ -37,7 +37,7 @@ tenantUpdatesRouter.get('/drivers/:profileId', requireConnectedTenant, async (c)
   return c.json({ items });
 });
 
-const groupsSchema = { groupIds: z.array(z.string().uuid()).min(1).max(20), groupNames: z.array(z.string().min(1).max(256)).min(1).max(20) };
+const groupsSchema = { groupIds: z.array(z.string().guid()).min(1).max(20), groupNames: z.array(z.string().min(1).max(256)).min(1).max(20) };
 
 const featureSchema = z.object({
   stage: z.enum(['standard', 'pilot']),
@@ -145,7 +145,7 @@ updatesRouter.get('/drivers', async (c) => {
 // Sammelfreigabe aus dem Posteingang: ein Job je Tenant, jeder mit eigener Vorschau
 const bulkDriverSchema = z.object({
   action: z.enum(['approve', 'decline', 'suspend']),
-  items: z.array(z.object({ tenantId: z.string().uuid(), profileId: z.string().min(1).max(100), profileName: z.string().min(1).max(256), drivers: driverActionSchema.shape.drivers })).min(1).max(50),
+  items: z.array(z.object({ tenantId: z.string().guid(), profileId: z.string().min(1).max(100), profileName: z.string().min(1).max(256), drivers: driverActionSchema.shape.drivers })).min(1).max(50),
   deploymentDate: z.string().datetime().nullable().optional(),
 });
 

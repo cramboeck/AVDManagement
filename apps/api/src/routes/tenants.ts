@@ -72,7 +72,7 @@ app.get('/:tenantId', async (c) => {
 
 // Neuen Tenant onboarden
 const createTenantSchema = z.object({
-  microsoftTenantId: z.string().uuid(),
+  microsoftTenantId: z.string().guid(),
   displayName: z.string().min(1).max(255),
   primaryDomain: z.string().min(1).max(255),
   authMethod: z.enum(['gdap', 'app-consent']),

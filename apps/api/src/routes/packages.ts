@@ -166,7 +166,7 @@ app.delete('/:packageId', requireRole('owner'), async (c) => {
 });
 
 // Rollout: je gewaehltem Tenant ein Job apps.publish mit Vorschau
-const rolloutSchema = z.object({ tenantIds: z.array(z.string().uuid()).min(1).max(100), autoApprove: z.boolean().default(false) });
+const rolloutSchema = z.object({ tenantIds: z.array(z.string().guid()).min(1).max(100), autoApprove: z.boolean().default(false) });
 
 app.post('/:packageId/rollout', requireRole('engineer'), validate('json', rolloutSchema), async (c) => {
   const auth = c.get('auth');

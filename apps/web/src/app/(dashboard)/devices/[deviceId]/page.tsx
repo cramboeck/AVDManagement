@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { use, useCallback, useState } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
@@ -94,7 +94,9 @@ const jobStatusLabels: Record<JobStatus, string> = {
   cancelled: 'Abgebrochen',
 };
 
-export default function DeviceDetailPage({ params }: { params: { deviceId: string } }) {
+export default function DeviceDetailPage({ params: paramsPromise }: { params: Promise<{ deviceId: string }> }) {
+  // Next 16: params kommt als Promise
+  const params = use(paramsPromise);
   const deviceId = decodeURIComponent(params.deviceId);
   const { activeTenant, isLoading: tenantLoading } = useTenant();
   const queryClient = useQueryClient();

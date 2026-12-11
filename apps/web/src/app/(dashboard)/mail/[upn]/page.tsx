@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { use, useState } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
@@ -34,7 +34,9 @@ function formatBytes(bytes: number | null): string {
   return `${Math.max(1, Math.round(bytes / 1024 / 1024))} MB`;
 }
 
-export default function MailboxDetailPage({ params }: { params: { upn: string } }) {
+export default function MailboxDetailPage({ params: paramsPromise }: { params: Promise<{ upn: string }> }) {
+  // Next 16: params kommt als Promise
+  const params = use(paramsPromise);
   const upn = decodeURIComponent(params.upn);
   const { activeTenant, isLoading: tenantLoading } = useTenant();
   const queryClient = useQueryClient();

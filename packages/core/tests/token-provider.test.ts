@@ -7,9 +7,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const acquireTokenByClientCredential = vi.fn();
 
 vi.mock('@azure/msal-node', () => ({
-  ConfidentialClientApplication: vi.fn().mockImplementation(() => ({
-    acquireTokenByClientCredential,
-  })),
+  // vitest 5: mit "new" aufgerufene Mocks brauchen eine function, keine Pfeilfunktion
+  ConfidentialClientApplication: vi.fn().mockImplementation(function () {
+    return { acquireTokenByClientCredential };
+  }),
 }));
 
 import { TokenProvider, resolveResourceScope } from '../src/auth/token-provider.js';

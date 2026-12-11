@@ -43,7 +43,7 @@ app.get('/team', requireRole('engineer'), async (c) => {
 
 const teamSchema = z.object({
   role: z.enum(['owner', 'engineer', 'readonly']).optional(),
-  tenantIds: z.array(z.string().uuid()).max(500).optional(),
+  tenantIds: z.array(z.string().guid()).max(500).optional(),
   isActive: z.boolean().optional(),
 });
 

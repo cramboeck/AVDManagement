@@ -8,6 +8,15 @@ Alle nennenswerten Aenderungen an ZeroStress Cockpit. Format angelehnt an
 
 ### Sicherheit
 
+- Abhaengigkeiten auf aktuelle Hauptversionen: Next.js 16 mit React 19,
+  zod 4, drizzle-orm 0.45, drizzle-kit 0.31, msal-node 7, @hono/node-server 2,
+  @hono/zod-validator 0.9, vitest 5. Behebt die kritischen und hohen
+  `npm audit`-Treffer (u. a. Next.js, cross-spawn, vitest, zod, drizzle-orm,
+  postcss). Offen: mittlere Treffer in drizzle-kit (nur Entwicklung).
+- GUID-Pruefung der API tolerant fuer Microsoft-IDs: zod 4 prueft `.uuid()`
+  streng nach RFC und lehnt manche Microsoft-GUIDs ab; jetzt `.guid()`.
+- Detailseiten lesen `params` als Promise (Next 16).
+
 - AVD: Run Command und Start/Stopp nehmen die VM aus ARM ueber Hostpool und
   Host statt aus dem Browser; Hostpool-Ids werden geprueft. Vorher konnte
   ein manipulierter Aufruf ein SYSTEM-Skript auf jeder VM des Abos starten.
