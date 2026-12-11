@@ -76,6 +76,15 @@ code"), `GET /health` zeigt `schema.missing`, und Aufrufe antworten mit
 dem Problemtyp `schema-outdated` statt mit einem rohen Postgres-Fehler
 wie `column "unavailable" does not exist`.
 
+**Migrationen:** Lokal reicht `npm run db:push`. Auf dem Server laufen nur
+versionierte Migrationen (`npm run db:migrate`, Dateien unter
+`apps/api/drizzle`). Wer `apps/api/src/db/schema.ts` aendert, erzeugt die
+passende Migration mit `npm run db:generate -- --name <kurzer-name>` und
+committet sie mit. Eine Datenbank, die frueher per `db:push` angelegt wurde,
+uebernimmt `db:migrate` beim ersten Lauf: die erste Migration (baseline)
+wird als angewendet eingetragen, statt die Tabellen neu anzulegen. Vorher
+einmal `db:push` mit dem aktuellen Stand ausfuehren.
+
 **Warnung "data-loss statements" bei `db:push`:** drizzle-kit bietet bei
 einer Typaenderung (z. B. `varchar(100)` auf `text`) an, die Tabelle zu
 leeren. Immer mit "No, abort" abbrechen, besonders bei `audit_entries`;

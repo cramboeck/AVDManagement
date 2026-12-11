@@ -283,7 +283,8 @@ Consent im Kundentenant besteht noch, "Verbindung testen" genuegt).
 cd /opt/zerostress/app
 sudo -u zerostress npm ci
 for w in types core api web; do sudo -u zerostress npm run build --workspace=@zerostress/$w || break; done
-sudo -u zerostress npm run db:push
+# Versionierte Migrationen, nie db:push auf dem Server
+sudo -u zerostress npm run db:migrate
 sudo -u zerostress npm run db:harden
 mkdir -p apps/api/data && chown zerostress apps/api/data
 ```

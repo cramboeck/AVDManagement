@@ -47,6 +47,10 @@ Alle nennenswerten Aenderungen an ZeroStress Cockpit. Format angelehnt an
 
 ### Hinzugefuegt
 
+- Versionierte Datenbank-Migrationen (`apps/api/drizzle`, `npm run db:migrate`,
+  `npm run db:generate`). Fuer den Server statt `db:push`; bestehende, per
+  push angelegte Datenbanken werden beim ersten Lauf uebernommen.
+
 - API-Start meldet die Consent-Adressen (Rueckruf und Weiterleitung) und
   warnt, wenn sie noch auf den alten Web-Port 3000 zeigen.
 

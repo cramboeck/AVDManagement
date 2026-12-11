@@ -17,7 +17,7 @@ const sqlFile = resolve(here, '..', '..', 'db', 'harden.sql');
 async function main(): Promise<void> {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error('DATABASE_URL is not set');
-  const sql = postgres(url, { max: 1 });
+  const sql = postgres(url, { max: 1, onnotice: () => undefined });
   try {
     const script = readFileSync(sqlFile, 'utf8');
     await sql.unsafe(script);
