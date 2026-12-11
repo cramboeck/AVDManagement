@@ -42,6 +42,9 @@ const securityHeaders = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Container: eigenstaendiger Server mit nur den benoetigten Modulen (Monorepo-Root fuer das Tracing)
+  output: 'standalone',
+  outputFileTracingRoot: path.resolve(__dirname, '../..'),
   transpilePackages: ['@zerostress/types'],
   poweredByHeader: false,
   async headers() {

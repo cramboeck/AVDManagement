@@ -279,6 +279,10 @@ Consent im Kundentenant besteht noch, "Verbindung testen" genuegt).
 
 ## 8. Bauen und starten (15 Minuten)
 
+Alternative ohne Node.js auf dem Server: API und Web als Container, siehe
+[container-deployment.md](container-deployment.md). Dann entfallen dieser
+Schritt und die systemd-Units.
+
 ```bash
 cd /opt/zerostress/app
 sudo -u zerostress npm ci

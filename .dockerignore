@@ -1,0 +1,17 @@
+# Nie ins Image: Secrets, lokale Umgebung, Build-Reste
+.env
+.env.*
+!.env.example
+*.pem
+*.pfx
+*.key
+**/node_modules
+**/dist
+**/.next
+**/*.tsbuildinfo
+apps/api/data
+archive
+.git
+.github
+.vscode
+.idea

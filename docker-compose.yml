@@ -31,6 +31,75 @@ services:
       timeout: 5s
       retries: 5
 
+  # --- Server-Betrieb: docker compose --profile prod up -d --build -----------
+  # API und Web laufen im Host-Netz und binden nur an 127.0.0.1; davor steht
+  # der Reverse Proxy (nginx), erreichbar nur ueber NetBird. Host-Netz, weil
+  # die Managed Identity von Azure Arc (Key Vault) nur auf localhost:40342
+  # antwortet. Laufzeitwerte aus ZSC_ENV_FILE (ausserhalb des Repos, ohne
+  # Secrets); Secrets aus dem Key Vault.
+  api:
+    profiles: ["prod"]
+    build:
+      context: .
+      target: api
+    image: zerostress-api:${ZSC_VERSION:-local}
+    container_name: zerostress-api
+    network_mode: host
+    env_file: ${ZSC_ENV_FILE:-/etc/zerostress/zerostress.env}
+    environment:
+      NODE_ENV: production
+      API_HOST: 127.0.0.1
+      # Azure Arc: Token-Endpunkt der Managed Identity auf dem Host
+      IDENTITY_ENDPOINT: http://localhost:40342/metadata/identity/oauth2/token
+      IMDS_ENDPOINT: http://localhost:40342
+    # Arc legt fuer die Anmeldung eine Schluesseldatei ab, lesbar fuer die Gruppe himds
+    group_add:
+      - "${HIMDS_GID:-1000}"
+    volumes:
+      - /var/opt/azcmagent/tokens:/var/opt/azcmagent/tokens:ro
+      - api_data:/app/apps/api/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+
+  web:
+    profiles: ["prod"]
+    build:
+      context: .
+      target: web
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3001}
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3002}
+        NEXT_PUBLIC_ENTRA_CLIENT_ID: ${NEXT_PUBLIC_ENTRA_CLIENT_ID:-}
+        NEXT_PUBLIC_ENTRA_TENANT_ID: ${NEXT_PUBLIC_ENTRA_TENANT_ID:-}
+        NEXT_PUBLIC_ENTRA_LOGIN_CLIENT_ID: ${NEXT_PUBLIC_ENTRA_LOGIN_CLIENT_ID:-}
+    image: zerostress-web:${ZSC_VERSION:-local}
+    container_name: zerostress-web
+    network_mode: host
+    environment:
+      HOSTNAME: 127.0.0.1
+      PORT: "3002"
+    depends_on:
+      - api
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/apps/web/.next/cache
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+
 volumes:
   postgres_data:
   redis_data:
+  api_data:

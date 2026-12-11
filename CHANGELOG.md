@@ -47,6 +47,14 @@ Alle nennenswerten Aenderungen an ZeroStress Cockpit. Format angelehnt an
 
 ### Hinzugefuegt
 
+- Container fuer API und Web (`Dockerfile`, Compose-Profil `prod`): ohne
+  Root, schreibgeschuetzt, nur 127.0.0.1, Host-Netz fuer die Managed
+  Identity von Azure Arc; die API wendet beim Start Migrationen und die
+  Audit-Haertung an. Keine Secrets im Image. Anleitung:
+  `docs/setup/container-deployment.md`.
+- Schrift Inter lokal aus dem npm-Paket statt von Google Fonts (Build ohne
+  Internetabruf, kein Drittanbieter-Abruf).
+
 - Versionierte Datenbank-Migrationen (`apps/api/drizzle`, `npm run db:migrate`,
   `npm run db:generate`). Fuer den Server statt `db:push`; bestehende, per
   push angelegte Datenbanken werden beim ersten Lauf uebernommen.
