@@ -47,6 +47,9 @@ Alle nennenswerten Aenderungen an ZeroStress Cockpit. Format angelehnt an
 
 ### Hinzugefuegt
 
+- CI (GitHub Actions): Typpruefung, Tests mit Redis, Build von API und Web,
+  `npm audit` (Produktion, ab hoch) und Bau beider Container bei jedem Push.
+
 - Container fuer API und Web (`Dockerfile`, Compose-Profil `prod`): ohne
   Root, schreibgeschuetzt, nur 127.0.0.1, Host-Netz fuer die Managed
   Identity von Azure Arc; die API wendet beim Start Migrationen und die
