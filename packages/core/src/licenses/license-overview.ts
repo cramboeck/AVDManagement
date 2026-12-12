@@ -94,7 +94,9 @@ export function buildLicenseOverview(
     if (daysToRenewal !== null && daysToRenewal <= renewalWarnDays) findings.push('expiring');
     // Nur tatsaechlich betroffene Einheiten zaehlen; alte, beendete Vertraege derselben SKU nicht
     if (sku.warningUnits > 0) findings.push('expired-grace');
-    if (sku.suspendedUnits > 0) findings.push('suspended');
+    // Gesperrt ist nur relevant, wenn Benutzer auf gesperrte Einheiten angewiesen sind;
+    // gesperrte Einheiten eines alten Vertrags neben einem aktiven, ausreichenden Vertrag nicht
+    if (sku.suspendedUnits > 0 && sku.consumedUnits > sku.totalUnits) findings.push('suspended');
     if (trial) findings.push('trial');
     // Gesperrte/Kulanz-Einheiten sind noch zugewiesen, aber nicht in "enabled" enthalten
     if (sku.consumedUnits > sku.totalUnits + sku.warningUnits + sku.suspendedUnits) findings.push('over-assigned');

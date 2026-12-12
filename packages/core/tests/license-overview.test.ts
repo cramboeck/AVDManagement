@@ -21,7 +21,7 @@ describe('license overview', () => {
 
   it('flags renewal within the warning window, grace, suspension and trials', () => {
     const o = buildLicenseOverview(
-      [sku({ warningUnits: 2, suspendedUnits: 1 })],
+      [sku({ warningUnits: 2, suspendedUnits: 1, consumedUnits: 11, availableUnits: 0 })],
       [sub({ nextLifecycleDateTime: '2026-12-25T00:00:00Z' }), sub({ id: 's2', isTrial: true, nextLifecycleDateTime: '2027-02-01T00:00:00Z' })],
       [],
       { now, signInDataAvailable: true, usersTruncated: false }
@@ -29,7 +29,7 @@ describe('license overview', () => {
     const row = o.skus[0];
     expect(row.nextRenewalAt).toBe('2026-12-25T00:00:00Z');
     expect(row.daysToRenewal).toBe(14);
-    expect(row.findings).toEqual(expect.arrayContaining(['expiring', 'expired-grace', 'suspended', 'unassigned-units']));
+    expect(row.findings).toEqual(expect.arrayContaining(['expiring', 'expired-grace', 'suspended']));
     // Ein gekaufter Vertrag neben einer Testversion: gilt als gekauft
     expect(row.kind).toBe('paid');
     expect(row.subscriptions).toBe(2);
@@ -60,7 +60,7 @@ describe('license overview', () => {
   });
 
   it('does not report a suspension from an old, replaced contract of the same SKU', () => {
-    const o = buildLicenseOverview([sku({ totalUnits: 1, consumedUnits: 1, availableUnits: 0 })], [sub({ status: 'Enabled' }), sub({ id: 'old', status: 'Suspended', nextLifecycleDateTime: null })], [], { now, signInDataAvailable: true, usersTruncated: false });
+    const o = buildLicenseOverview([sku({ totalUnits: 1, consumedUnits: 1, availableUnits: 0, suspendedUnits: 1 })], [sub({ status: 'Enabled' }), sub({ id: 'old', status: 'Suspended', nextLifecycleDateTime: null })], [], { now, signInDataAvailable: true, usersTruncated: false });
     expect(o.skus[0].findings).not.toContain('suspended');
   });
 
