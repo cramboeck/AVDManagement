@@ -39,7 +39,7 @@ export async function getLicenseTenantRows(tenants: ManagedTenant[]): Promise<Li
   const rows = await mapWithLimit(tenants, 4, async (tenant): Promise<LicenseTenantRow> => {
     try {
       const o = await getLicenseOverview(tenant);
-      const paid = o.skus.filter((s) => !s.free);
+      const paid = o.skus.filter((s) => s.kind === 'paid');
       const renewals = paid.map((s) => s.nextRenewalAt).filter((d): d is string => d !== null).sort();
       return {
         tenantId: tenant.id,

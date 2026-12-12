@@ -29,8 +29,39 @@ describe('license overview', () => {
     const row = o.skus[0];
     expect(row.nextRenewalAt).toBe('2026-12-25T00:00:00Z');
     expect(row.daysToRenewal).toBe(14);
-    expect(row.findings).toEqual(expect.arrayContaining(['expiring', 'expired-grace', 'suspended', 'trial', 'unassigned-units']));
+    expect(row.findings).toEqual(expect.arrayContaining(['expiring', 'expired-grace', 'suspended', 'unassigned-units']));
+    // Ein gekaufter Vertrag neben einer Testversion: gilt als gekauft
+    expect(row.kind).toBe('paid');
     expect(row.subscriptions).toBe(2);
+  });
+
+  it('keeps viral quotas, trials and expired trials out of purchased totals', () => {
+    const o = buildLicenseOverview(
+      [
+        sku({}),
+        sku({ skuId: 'viral', skuPartNumber: 'SPZA_IW', displayName: 'SPZA_IW', totalUnits: 10000, consumedUnits: 0, availableUnits: 10000 }),
+        sku({ skuId: 'unknown-viral', skuPartNumber: 'SOMETHING_FREE', displayName: 'SOMETHING_FREE', totalUnits: 10000, consumedUnits: 0, availableUnits: 10000 }),
+        sku({ skuId: 'rooms', skuPartNumber: 'Microsoft_Teams_Rooms_Pro', displayName: 'Teams Rooms Pro', totalUnits: 25, consumedUnits: 0, availableUnits: 25 }),
+        sku({ skuId: 'copilot', skuPartNumber: 'MICROSOFT_365_COPILOT_FOR_BUSINESS', displayName: 'Copilot', totalUnits: 0, consumedUnits: 2, availableUnits: 0, suspendedUnits: 2 }),
+      ],
+      [sub({}), sub({ id: 'r', skuId: 'rooms', isTrial: true, nextLifecycleDateTime: '2026-12-29T00:00:00Z' }), sub({ id: 'c', skuId: 'copilot', isTrial: true, status: 'Suspended', nextLifecycleDateTime: null })],
+      [],
+      { now, signInDataAvailable: true, usersTruncated: false }
+    );
+    const kind = Object.fromEntries(o.skus.map((r) => [r.skuId, r.kind]));
+    expect(kind).toEqual({ bp: 'paid', viral: 'free', 'unknown-viral': 'free', rooms: 'trial', copilot: 'trial' });
+    expect(o.totals).toEqual({ purchased: 10, assigned: 8, unassigned: 2, reclaimable: 0 });
+    const copilot = o.skus.find((r) => r.skuId === 'copilot')!;
+    // Abgelaufene Testversion mit noch zugewiesenen Benutzern ist gesperrt, nicht "mehr vergeben als gekauft"
+    expect(copilot.findings).toContain('suspended');
+    expect(copilot.findings).not.toContain('over-assigned');
+    expect(o.skus.find((r) => r.skuId === 'rooms')!.findings).not.toContain('unassigned-units');
+    expect(o.skus.map((r) => r.kind)).toEqual(['paid', 'trial', 'trial', 'free', 'free']);
+  });
+
+  it('does not report a suspension from an old, replaced contract of the same SKU', () => {
+    const o = buildLicenseOverview([sku({ totalUnits: 1, consumedUnits: 1, availableUnits: 0 })], [sub({ status: 'Enabled' }), sub({ id: 'old', status: 'Suspended', nextLifecycleDateTime: null })], [], { now, signInDataAvailable: true, usersTruncated: false });
+    expect(o.skus[0].findings).not.toContain('suspended');
   });
 
   it('ignores deleted subscriptions for the renewal date and works without contract data', () => {
@@ -78,5 +109,6 @@ describe('sku names', () => {
     expect(skuDisplayName('SOMETHING_NEW')).toBe('SOMETHING_NEW');
     expect(isFreeSku('FLOW_FREE')).toBe(true);
     expect(isFreeSku('SPB')).toBe(false);
+    expect(skuDisplayName('CPC_B_4C_16RAM_128GB')).toBe('Windows 365 Business 4 vCPU, 16 GB RAM, 128 GB');
   });
 });

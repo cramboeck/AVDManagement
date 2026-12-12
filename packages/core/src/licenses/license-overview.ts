@@ -8,6 +8,7 @@
 
 import type {
   LicenseFinding,
+  LicenseSkuKind,
   LicenseOverview,
   LicensedUserInfo,
   LicenseSku,
@@ -30,6 +31,19 @@ export interface LicenseOverviewOptions {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const ACTIVE_STATES = new Set(['Enabled', 'Warning']);
+// Ab so vielen Einheiten ist ein Angebot virales/automatisches Kontingent, kein Kauf (z. B. 10000)
+const VIRAL_MIN_UNITS = 10000;
+
+/**
+ * Art einer SKU: kostenlos (bekannte Liste oder virales Kontingent), Testversion
+ * (alle nicht geloeschten Vertraege sind Tests) oder gekauft.
+ */
+export function licenseSkuKind(sku: LicenseSku, subscriptions: LicenseSubscriptionInfo[] | null): LicenseSkuKind {
+  if (isFreeSku(sku.skuPartNumber) || sku.totalUnits >= VIRAL_MIN_UNITS) return 'free';
+  const live = (subscriptions ?? []).filter((s) => s.skuId === sku.skuId && s.status !== 'Deleted');
+  if (live.length > 0 && live.every((s) => s.isTrial)) return 'trial';
+  return 'paid';
+}
 
 function daysBetween(from: Date, iso: string): number {
   return Math.ceil((Date.parse(iso) - from.getTime()) / DAY_MS);
@@ -54,12 +68,15 @@ export function buildLicenseOverview(
   const inactiveDays = options.inactiveDays ?? 90;
   const renewalWarnDays = options.renewalWarnDays ?? 30;
   const maxIssues = options.maxIssues ?? 500;
-  const paidSkuIds = new Set(skus.filter((s) => !isFreeSku(s.skuPartNumber)).map((s) => s.skuId));
+  const kinds = new Map(skus.map((s) => [s.skuId, licenseSkuKind(s, subscriptions)]));
+  const paidSkuIds = new Set(skus.filter((s) => kinds.get(s.skuId) === 'paid').map((s) => s.skuId));
 
   const inactive = new Set(options.signInDataAvailable ? users.filter((u) => isInactive(u, now, inactiveDays)).map((u) => u.id) : []);
 
   const rows: LicenseSkuOverview[] = skus.map((sku) => {
-    const free = isFreeSku(sku.skuPartNumber);
+    const kind = kinds.get(sku.skuId) ?? 'paid';
+    const free = kind === 'free';
+    const paid = kind === 'paid';
     const subs = (subscriptions ?? []).filter((s) => s.skuId === sku.skuId);
     const upcoming = subs
       .filter((s) => ACTIVE_STATES.has(s.status) && s.nextLifecycleDateTime)
@@ -71,23 +88,26 @@ export function buildLicenseOverview(
     const disabledUsers = holders.filter((u) => !u.accountEnabled).length;
     const inactiveUsers = options.signInDataAvailable ? holders.filter((u) => inactive.has(u.id)).length : null;
     const assignmentErrors = users.filter((u) => u.errorSkuIds.includes(sku.skuId)).length;
-    const trial = subs.some((s) => s.isTrial);
+    const trial = kind === 'trial';
 
     const findings: LicenseFinding[] = [];
     if (daysToRenewal !== null && daysToRenewal <= renewalWarnDays) findings.push('expiring');
-    if (sku.warningUnits > 0 || subs.some((s) => s.status === 'Warning')) findings.push('expired-grace');
-    if (sku.suspendedUnits > 0 || subs.some((s) => s.status === 'Suspended' || s.status === 'LockedOut')) findings.push('suspended');
+    // Nur tatsaechlich betroffene Einheiten zaehlen; alte, beendete Vertraege derselben SKU nicht
+    if (sku.warningUnits > 0) findings.push('expired-grace');
+    if (sku.suspendedUnits > 0) findings.push('suspended');
     if (trial) findings.push('trial');
-    if (sku.consumedUnits > sku.totalUnits) findings.push('over-assigned');
-    if (!free && sku.availableUnits > 0) findings.push('unassigned-units');
-    if (!free && disabledUsers > 0) findings.push('disabled-users');
-    if (!free && inactiveUsers) findings.push('inactive-users');
+    // Gesperrte/Kulanz-Einheiten sind noch zugewiesen, aber nicht in "enabled" enthalten
+    if (sku.consumedUnits > sku.totalUnits + sku.warningUnits + sku.suspendedUnits) findings.push('over-assigned');
+    if (paid && sku.availableUnits > 0) findings.push('unassigned-units');
+    if (paid && disabledUsers > 0) findings.push('disabled-users');
+    if (paid && inactiveUsers) findings.push('inactive-users');
     if (assignmentErrors > 0) findings.push('assignment-errors');
 
     return {
       skuId: sku.skuId,
       skuPartNumber: sku.skuPartNumber,
       displayName: sku.displayName,
+      kind,
       free,
       total: sku.totalUnits,
       consumed: sku.consumedUnits,
@@ -116,11 +136,12 @@ export function buildLicenseOverview(
   }
   const reclaimable = issues.filter((i) => i.kind !== 'assignment-error').reduce((sum, i) => sum + i.skuIds.length, 0);
 
-  const paidRows = rows.filter((r) => !r.free);
+  const paidRows = rows.filter((r) => r.kind === 'paid');
+  const kindOrder: Record<LicenseSkuKind, number> = { paid: 0, trial: 1, free: 2 };
   return {
     generatedAt: now.toISOString(),
-    // Kostenpflichtige zuerst, groesste Menge oben; kostenlose am Ende
-    skus: rows.sort((a, b) => Number(a.free) - Number(b.free) || b.total - a.total || a.displayName.localeCompare(b.displayName, 'de')),
+    // Gekaufte zuerst, groesste Menge oben; dann Testversionen, kostenlose am Ende
+    skus: rows.sort((a, b) => kindOrder[a.kind] - kindOrder[b.kind] || b.total - a.total || a.displayName.localeCompare(b.displayName, 'de')),
     totals: {
       purchased: paidRows.reduce((sum, r) => sum + r.total, 0),
       assigned: paidRows.reduce((sum, r) => sum + r.consumed, 0),

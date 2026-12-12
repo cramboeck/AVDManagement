@@ -145,10 +145,14 @@ export type LicenseFinding =
   | 'inactive-users'
   | 'assignment-errors';
 
+// paid: gekauft; trial: nur Testversion(en); free: kostenlos/viral (z. B. 10000 Einheiten ohne Kauf)
+export type LicenseSkuKind = 'paid' | 'trial' | 'free';
+
 export interface LicenseSkuOverview {
   skuId: string;
   skuPartNumber: string;
   displayName: string;
+  kind: LicenseSkuKind;
   // Kostenlose/virale Angebote (Power Automate Free usw.): nicht in Summen
   free: boolean;
   total: number;
@@ -182,7 +186,7 @@ export interface LicenseOverview {
   generatedAt: string;
   skus: LicenseSkuOverview[];
   totals: {
-    // nur kostenpflichtige SKUs
+    // nur gekaufte SKUs (ohne Testversionen und kostenlose Angebote)
     purchased: number;
     assigned: number;
     unassigned: number;

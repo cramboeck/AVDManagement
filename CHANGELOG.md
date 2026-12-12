@@ -47,6 +47,13 @@ Alle nennenswerten Aenderungen an ZeroStress Cockpit. Format angelehnt an
 
 ### Hinzugefuegt
 
+- Lizenzuebersicht unterscheidet gekauft, Testversion und kostenlos:
+  virale Kontingente (ab 10000 Einheiten, z. B. SPZA_IW) und Testversionen
+  zaehlen nicht mehr als gekauft. "Gesperrt"/"Kulanz" nur bei tatsaechlich
+  betroffenen Einheiten (nicht wegen eines alten, ersetzten Vertrags);
+  abgelaufene Testversion mit Zuweisungen gilt nicht als "mehr vergeben
+  als gekauft". Windows-365-SKUs mit lesbarem Namen.
+
 - Skriptansicht im Geraet neu: Bibliothek nach Kategorien (Updates, Software,
   System, Sicherheit, Hardware) mit Kennzeichnung "nur lesend/veraendert",
   personenbezogen und ueblicher Dauer; letzter Check-in des Geraets; Verlauf

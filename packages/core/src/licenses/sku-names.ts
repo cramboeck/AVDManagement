@@ -64,6 +64,8 @@ const CURATED: Readonly<Record<string, string>> = {
   WINDOWS_STORE: 'Windows Store for Business',
   RIGHTSMANAGEMENT_ADHOC: 'Rights Management Adhoc',
   MICROSOFT_BUSINESS_CENTER: 'Microsoft Business Center',
+  SPZA_IW: 'App Connect IW (kostenlos)',
+  RMSBASIC: 'Rights Management Basic',
 };
 
 // Kostenlose oder virale Angebote: zaehlen nicht als gekaufte Lizenzen
@@ -78,10 +80,19 @@ const FREE_SKUS: ReadonlySet<string> = new Set([
   'WINDOWS_STORE',
   'RIGHTSMANAGEMENT_ADHOC',
   'MICROSOFT_BUSINESS_CENTER',
+  'SPZA_IW',
+  'RMSBASIC',
 ]);
 
+// Windows 365: CPC_B_4C_16RAM_128GB -> "Windows 365 Business 4 vCPU, 16 GB RAM, 128 GB"
+const W365 = /^CPC_([BE])_(\d+)C_(\d+)(?:GB)?RAM_(\d+)GB$/;
+
 export function skuDisplayName(skuPartNumber: string): string {
-  return GENERATED_SKU_NAMES[skuPartNumber] ?? CURATED[skuPartNumber] ?? skuPartNumber;
+  const known = GENERATED_SKU_NAMES[skuPartNumber] ?? CURATED[skuPartNumber];
+  if (known) return known;
+  const w = W365.exec(skuPartNumber);
+  if (w) return `Windows 365 ${w[1] === 'B' ? 'Business' : 'Enterprise'} ${w[2]} vCPU, ${w[3]} GB RAM, ${w[4]} GB`;
+  return skuPartNumber;
 }
 
 export function isFreeSku(skuPartNumber: string): boolean {

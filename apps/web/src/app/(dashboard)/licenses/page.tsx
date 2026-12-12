@@ -88,7 +88,9 @@ function Findings({ findings, row }: { findings: LicenseFinding[]; row: LicenseS
     <span className="flex flex-wrap gap-1">
       {findings.map((f) => (
         <span key={f} className={clsx('inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium', findingLabels[f].tone)}>
-          {f === 'expiring' && row.daysToRenewal !== null ? `Verlaengerung in ${row.daysToRenewal} T.` : findingLabels[f].label}
+          {f === 'expiring' && row.daysToRenewal !== null
+            ? `${row.kind === 'trial' ? 'Test endet' : 'Verlaengerung'} ${row.daysToRenewal <= 0 ? 'heute' : row.daysToRenewal === 1 ? 'morgen' : `in ${row.daysToRenewal} T.`}`
+            : findingLabels[f].label}
         </span>
       ))}
     </span>
@@ -133,16 +135,17 @@ function TenantLicenses({ tenantId }: { tenantId: string }) {
       accessor: (r) => r.displayName,
       cell: (r) => (
         <span>
-          <span className="font-medium">{r.displayName}</span>
+          <span className={clsx('font-medium', r.kind !== 'paid' && 'text-muted-foreground')}>{r.displayName}</span>
+          {r.kind === 'free' && <span className="ml-2 rounded-full bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">kostenlos</span>}
           {r.displayName !== r.skuPartNumber && <span className="block font-mono text-[11px] text-muted-foreground">{r.skuPartNumber}</span>}
         </span>
       ),
     },
     { id: 'total', header: 'Gekauft', accessor: (r) => r.total, align: 'right' },
     { id: 'consumed', header: 'Vergeben', accessor: (r) => r.consumed, align: 'right', cell: (r) => <span className={clsx(r.consumed > r.total && 'font-medium text-destructive')}>{r.consumed}</span> },
-    { id: 'available', header: 'Frei', accessor: (r) => r.available, align: 'right' },
+    { id: 'available', header: 'Frei', accessor: (r) => r.available, align: 'right', cell: (r) => (r.kind === 'free' ? '—' : r.available) },
     { id: 'renewal', header: 'Verlaengerung / Ablauf', accessor: (r) => r.nextRenewalAt, sortValue: (r) => r.nextRenewalAt ?? '9999', cell: (r) => <span className={clsx(r.daysToRenewal !== null && r.daysToRenewal <= 30 && 'font-medium text-warning')}>{formatDate(r.nextRenewalAt)}</span> },
-    { id: 'reclaim', header: 'Zurueckholbar', accessor: (r) => r.disabledUsers + (r.inactiveUsers ?? 0), align: 'right', cell: (r) => (r.free ? '—' : r.disabledUsers + (r.inactiveUsers ?? 0)) },
+    { id: 'reclaim', header: 'Zurueckholbar', accessor: (r) => r.disabledUsers + (r.inactiveUsers ?? 0), align: 'right', cell: (r) => (r.kind !== 'paid' ? '—' : r.disabledUsers + (r.inactiveUsers ?? 0)) },
     { id: 'findings', header: 'Hinweise', accessor: (r) => r.findings.map((f) => findingLabels[f].label).join(', '), sortable: false, cell: (r) => <Findings findings={r.findings} row={r} /> },
   ];
 
@@ -157,7 +160,7 @@ function TenantLicenses({ tenantId }: { tenantId: string }) {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Gekauft" value={o.totals.purchased} hint="ohne kostenlose Angebote" />
+        <Stat label="Gekauft" value={o.totals.purchased} hint="ohne Testversionen und kostenlose Angebote" />
         <Stat label="Vergeben" value={o.totals.assigned} />
         <Stat label="Frei" value={o.totals.unassigned} tone={o.totals.unassigned > 0 ? 'text-warning' : undefined} hint={o.totals.unassigned > 0 ? 'bezahlt, aber keinem Konto zugewiesen' : undefined} />
         <Stat label="Zurueckholbar" value={o.totals.reclaimable} tone={o.totals.reclaimable > 0 ? 'text-warning' : undefined} hint={`deaktiviert oder > ${o.inactiveDays} Tage inaktiv`} />
