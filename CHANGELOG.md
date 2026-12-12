@@ -52,7 +52,9 @@ Alle nennenswerten Aenderungen an ZeroStress Cockpit. Format angelehnt an
   zaehlen nicht mehr als gekauft. "Gesperrt"/"Kulanz" nur bei tatsaechlich
   betroffenen Einheiten (nicht wegen eines alten, ersetzten Vertrags);
   abgelaufene Testversion mit Zuweisungen gilt nicht als "mehr vergeben
-  als gekauft". Windows-365-SKUs mit lesbarem Namen.
+  als gekauft". "Gesperrt" nur, wenn Benutzer auf gesperrte Einheiten
+  angewiesen sind. Frontier-Programm (MICROSOFT_AGENT_FRONTIER_NO_TEAMS) als
+  kostenlos. Windows-365-SKUs mit lesbarem Namen.
 
 - Skriptansicht im Geraet neu: Bibliothek nach Kategorien (Updates, Software,
   System, Sicherheit, Hardware) mit Kennzeichnung "nur lesend/veraendert",

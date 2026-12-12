@@ -108,6 +108,7 @@ describe('sku names', () => {
     expect(skuDisplayName('ENTERPRISEPACK')).toBe('Office 365 E3');
     expect(skuDisplayName('SOMETHING_NEW')).toBe('SOMETHING_NEW');
     expect(isFreeSku('FLOW_FREE')).toBe(true);
+    expect(isFreeSku('MICROSOFT_AGENT_FRONTIER_NO_TEAMS')).toBe(true);
     expect(isFreeSku('SPB')).toBe(false);
     expect(skuDisplayName('CPC_B_4C_16RAM_128GB')).toBe('Windows 365 Business 4 vCPU, 16 GB RAM, 128 GB');
   });

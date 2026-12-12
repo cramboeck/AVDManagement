@@ -66,6 +66,7 @@ const CURATED: Readonly<Record<string, string>> = {
   MICROSOFT_BUSINESS_CENTER: 'Microsoft Business Center',
   SPZA_IW: 'App Connect IW (kostenlos)',
   RMSBASIC: 'Rights Management Basic',
+  MICROSOFT_AGENT_FRONTIER_NO_TEAMS: 'Microsoft Agent (Frontier-Programm)',
 };
 
 // Kostenlose oder virale Angebote: zaehlen nicht als gekaufte Lizenzen
@@ -82,6 +83,8 @@ const FREE_SKUS: ReadonlySet<string> = new Set([
   'MICROSOFT_BUSINESS_CENTER',
   'SPZA_IW',
   'RMSBASIC',
+  // Frontier: Vorabprogramm von Microsoft, ohne Kauf zugeteilt
+  'MICROSOFT_AGENT_FRONTIER_NO_TEAMS',
 ]);
 
 // Windows 365: CPC_B_4C_16RAM_128GB -> "Windows 365 Business 4 vCPU, 16 GB RAM, 128 GB"
