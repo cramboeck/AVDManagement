@@ -1,0 +1,14 @@
+[Unit]
+Description=ZeroStress Cockpit nightly backup (pg_dump + restic)
+Wants=network-online.target docker.service
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/zerostress/app/deploy/backup/zsc-backup.sh
+Nice=10
+IOSchedulingClass=idle
+# Root braucht Zugriff auf Docker und das Volume; sonst so wenig wie moeglich
+PrivateTmp=true
+ProtectHome=read-only
+NoNewPrivileges=true

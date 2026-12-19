@@ -372,9 +372,10 @@ beiden `Environment=`-Zeilen pruefen, dann `systemctl restart zerostress-api`.
 
 ## 10. Gleich danach
 
-- Sicherung: taeglicher `pg_dump` wie in netbird-server.md, verschluesselt
-  auf ein Ziel ausserhalb des Projekts (z. B. Storage Box in einem anderen
-  Hetzner-Projekt).
+- Sicherung, monatlicher Wiederherstellungstest und Ueberwachung mit Alarm:
+  [operations-runbook.md](operations-runbook.md), Abschnitt 2 (Skripte und
+  systemd-Zeitplaene unter `deploy/`). Dort stehen auch Update,
+  Wiederherstellung und Notfall.
 - Build-Worker und Exchange-Worker: NetBird-Client, Gruppe
   `cockpit-workers`, `apiUrl = https://<HOST>/api`, neue Worker-Tokens
   unter Einstellungen > Worker-Token.

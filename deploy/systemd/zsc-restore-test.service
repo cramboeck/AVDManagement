@@ -1,0 +1,12 @@
+[Unit]
+Description=ZeroStress Cockpit monthly restore test (into a scratch database)
+Wants=network-online.target docker.service
+After=network-online.target docker.service zsc-backup.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/zerostress/app/deploy/backup/zsc-restore-test.sh
+Nice=10
+PrivateTmp=true
+ProtectHome=read-only
+NoNewPrivileges=true

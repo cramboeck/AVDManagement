@@ -1,0 +1,10 @@
+[Unit]
+Description=ZeroStress Cockpit monthly restore test
+
+[Timer]
+# Erster Sonntag im Monat, nach der naechtlichen Sicherung
+OnCalendar=Sun *-*-01..07 05:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

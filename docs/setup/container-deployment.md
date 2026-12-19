@@ -97,3 +97,9 @@ fuer den Bau uebergeben und landet nicht im Image:
 ```bash
 docker build --secret id=ca,src=/pfad/zur/ca.crt --target api -t zerostress-api .
 ```
+
+## Sicherung, Ueberwachung, Notfall
+
+Siehe [operations-runbook.md](operations-runbook.md). Die Skripte unter
+`deploy/` arbeiten mit beiden Varianten (Container und systemd).
+

@@ -1,0 +1,13 @@
+[Unit]
+Description=ZeroStress Cockpit health monitor
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/zerostress/app/deploy/monitor/zsc-monitor.sh
+# Exit 1 = Befund gemeldet; kein Fehler der Unit
+SuccessExitStatus=1
+PrivateTmp=true
+ProtectHome=read-only
+NoNewPrivileges=true

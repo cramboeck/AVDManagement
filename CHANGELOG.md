@@ -8,6 +8,9 @@ Alle nennenswerten Aenderungen an ZeroStress Cockpit. Format angelehnt an
 
 ### Sicherheit
 
+- Deaktivieren eines Teammitglieds beendet zusaetzlich sofort alle seine
+  Konsolen-Sitzungen.
+
 - Abhaengigkeiten auf aktuelle Hauptversionen: Next.js 16 mit React 19,
   zod 4, drizzle-orm 0.45, drizzle-kit 0.31, msal-node 7, @hono/node-server 2,
   @hono/zod-validator 0.9, vitest 5. Behebt die kritischen und hohen
@@ -46,6 +49,15 @@ Alle nennenswerten Aenderungen an ZeroStress Cockpit. Format angelehnt an
   pruefen die Sichtbarkeit je Techniker und ignorieren entfernte Tenants.
 
 ### Hinzugefuegt
+
+- Betrieb (`deploy/`): naechtliche Sicherung mit geprueftem pg_dump und
+  restic (verschluesselt, ausserhalb des Servers, 30 Tage taeglich, 13 Monate
+  monatlich), monatlicher Wiederherstellungstest in eine Testdatenbank mit
+  Protokoll, Ueberwachung alle 5 Minuten (API, Web, Container, Speicher,
+  TLS-Zertifikat, Alter von Sicherung und Test) mit Alarm an Teams, Slack
+  oder ntfy, Entprellung und Entwarnung; systemd-Units. Betriebshandbuch
+  mit Update, Wiederherstellung, Notfall und Meldewegen:
+  `docs/setup/operations-runbook.md`.
 
 - Best Practices um Basisanforderungen erweitert (Katalog SEC-BASELINE-KMU):
   Konten ohne MFA (namentlich), Ausnahmen der MFA-Richtlinie, Admin-Rollen

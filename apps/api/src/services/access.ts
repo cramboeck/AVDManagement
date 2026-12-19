@@ -8,6 +8,7 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import type { UserRole } from '@zerostress/types';
 import { db, managedTenants, mspUserTenants, mspUsers } from '../db/index.js';
+import { revokeUserSessions } from './sessions.js';
 import type { AuthContext } from '../middleware/auth.js';
 
 export type Visibility = 'all' | string[];
@@ -83,6 +84,8 @@ export async function updateTeamMember(mspId: string, actorId: string, userId: s
   if (input.isActive !== undefined && input.isActive !== user.isActive) {
     if (userId === actorId) throw new TeamError(400, 'Das eigene Konto laesst sich nicht deaktivieren');
     await db.update(mspUsers).set({ isActive: input.isActive }).where(eq(mspUsers.id, userId));
+    // Deaktiviert: offene Sitzungen sofort beenden (die Anmeldung prueft das Konto zusaetzlich bei jeder Anfrage)
+    if (!input.isActive) await revokeUserSessions(userId);
   }
   if (input.tenantIds) {
     const valid = await db

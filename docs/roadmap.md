@@ -49,7 +49,7 @@ danach             R1.1+ Ausbau          Server (Arc), Modul-Registry, Abrechnun
 | 3 | Container fuer API und Web (Dockerfile, Compose-Profil `prod`) | Ein Weg fuer lokal und Server; keine Node-Version auf dem Host | `docker compose --profile prod up --build` startet alles; keine Secrets im Image |
 | 4 | Schema-Migrationen statt `db:push` fuer den Server | `db:push` fragt interaktiv und kann Daten loeschen | Versionierte Migrationen, Startskript wendet sie an |
 
-### R0.95 Betrieb (KW 51)
+### R0.95 Betrieb (KW 51) - Skripte und Handbuch fertig 19.12., Server offen
 
 | # | Aufgabe | Ergebnis |
 |---|---|---|
