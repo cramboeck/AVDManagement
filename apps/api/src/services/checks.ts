@@ -5,9 +5,10 @@
 
 import { randomUUID } from 'node:crypto';
 import { promises as dns } from 'node:dns';
-import { buildCheckReport, type MailAuthRecords } from '@zerostress/core';
-import type { ManagedTenant, SecurityCheckReport } from '@zerostress/types';
-import { getBaselineProvider, getPolicyProvider, getSecurityProvider } from './microsoft-clients.js';
+import { buildCheckReport, type MailAuthRecords, type MailDomainRecords, type RequirementCheckInput, type RequirementDevice } from '@zerostress/core';
+import type { CapabilityResult, Device, ExchangeFacts, ManagedTenant, SecurityCheckReport } from '@zerostress/types';
+import { getBaselineFactsProvider, getBaselineProvider, getPolicyProvider, getSecurityProvider } from './microsoft-clients.js';
+import { getDeviceInventory } from './inventory.js';
 import { getExchangeFacts } from './exchange.js';
 import { getHardeningStatus } from './hardening.js';
 import { getTenantUpdateView } from './windows-updates.js';
@@ -58,6 +59,53 @@ export async function resolveMailAuth(domain: string): Promise<MailAuthRecords> 
   }
 }
 
+// Hoechstens so viele Maildomains je Tenant per DNS pruefen
+const MAX_MAIL_DOMAINS = 15;
+
+async function mx(name: string): Promise<string[]> {
+  const records = await withTimeout(dns.resolveMx(name), [] as { exchange: string; priority: number }[]);
+  return records.sort((a, b) => a.priority - b.priority).map((r) => r.exchange.toLowerCase());
+}
+
+/** SPF, DMARC, DKIM und MX einer Maildomain. */
+export async function resolveMailDomain(domain: string): Promise<MailDomainRecords> {
+  const base = await resolveMailAuth(domain);
+  if (base.error) return { ...base, mx: [] };
+  return { ...base, mx: await mx(base.domain) };
+}
+
+/** Fehler einer Quelle als Zustand "nicht pruefbar" statt Abbruch aller Pruefungen. */
+async function capability<T>(promise: Promise<CapabilityResult<T>>): Promise<CapabilityResult<T>> {
+  try {
+    return await promise;
+  } catch (error) {
+    return { available: false, reason: 'error', missingPermission: null, detail: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+function platformOf(os: string | null): RequirementDevice['platform'] {
+  const value = (os ?? '').toLowerCase();
+  if (value.includes('windows')) return 'windows';
+  if (value.includes('mac')) return 'macos';
+  if (value.includes('ios') || value.includes('ipad')) return 'ios';
+  if (value.includes('android')) return 'android';
+  return 'other';
+}
+
+function intuneDevices(items: Device[]): RequirementDevice[] {
+  return items
+    .filter((d) => d.intune)
+    .map((d) => ({ managedDeviceId: d.intune!.managedDeviceId, azureAdDeviceId: d.azureAdDeviceId, name: d.name, platform: platformOf(d.operatingSystem), isEncrypted: d.intune!.isEncrypted }));
+}
+
+// Exchange schreibt die Weiterleitung als "smtp:adresse"
+function forwardingTargets(facts: ExchangeFacts | null): RequirementCheckInput['mailboxForwarding'] {
+  if (!facts) return null;
+  return facts.mailboxes
+    .filter((m) => !!m.forwardingSmtpAddress)
+    .map((m) => ({ userPrincipalName: m.userPrincipalName, target: (m.forwardingSmtpAddress as string).replace(/^smtp:/i, '').toLowerCase() }));
+}
+
 export async function buildSecurityChecks(tenant: ManagedTenant): Promise<SecurityCheckReport> {
   const ctx = { tenantId: tenant.id, correlationId: randomUUID() };
   const [policies, mailAuth, mfa, baselines, exchange, hardening, updates] = await Promise.all([
@@ -80,6 +128,34 @@ export async function buildSecurityChecks(tenant: ManagedTenant): Promise<Securi
       .catch(() => undefined),
   ]);
   const adminsWithoutMfa = mfa && mfa.available ? mfa.data.adminsWithoutMfa : null;
+
+  // Basisanforderungen: Rollen, Geraete, Schutzstatus, Mobilgeraete, alle Maildomains
+  const facts = getBaselineFactsProvider();
+  const devices = await getDeviceInventory(tenant)
+    .then((inv) => intuneDevices(inv.items))
+    .catch(() => null);
+  const mailDomainNames = policies.domains.available
+    ? policies.domains.data.filter((d) => d.isVerified && d.supportsEmail && !d.domain.toLowerCase().endsWith('.onmicrosoft.com')).map((d) => d.domain).slice(0, MAX_MAIL_DOMAINS)
+    : [];
+  const [admins, bitlockerEscrow, protection, appProtection, mailDomains] = await Promise.all([
+    capability(facts.listAdminAccounts(ctx)),
+    capability(facts.listBitLockerEscrowedDevices(ctx)),
+    capability(facts.getProtectionStates(ctx, (devices ?? []).filter((d) => d.platform === 'windows').map((d) => d.managedDeviceId))),
+    capability(facts.listAppProtectionPolicies(ctx)),
+    Promise.all((mailDomainNames.length > 0 ? mailDomainNames : [tenant.primaryDomain]).map((d) => resolveMailDomain(d))),
+  ]);
+  const requirements: RequirementCheckInput = {
+    registration: mfa,
+    admins,
+    devices,
+    bitlockerEscrow,
+    protection,
+    appProtection,
+    compliance: baselines && baselines.available ? baselines.data.compliance : null,
+    hardening,
+    mailDomains: mailDomains.filter((d) => d.error !== 'Keine eigene Mail-Domaene hinterlegt'),
+    mailboxForwarding: forwardingTargets(exchange),
+  };
   // Ohne gesammelte Exchange-Daten: Check als "nicht pruefbar" mit Hinweis auf den Worker
-  return buildCheckReport({ policies, mailAuth, adminsWithoutMfa, baselines, exchangeAutoForwarding: exchange?.autoForwardingMode ?? null, hardening, windowsUpdates: updates });
+  return buildCheckReport({ policies, mailAuth, adminsWithoutMfa, baselines, exchangeAutoForwarding: exchange?.autoForwardingMode ?? null, hardening, windowsUpdates: updates, requirements });
 }

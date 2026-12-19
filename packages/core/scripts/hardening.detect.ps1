@@ -1,7 +1,7 @@
 # ZeroStress Cockpit - Windows hardening check (detection only, meant for a daily schedule)
 # Checks a fixed set of hardening controls derived from the Microsoft security
 # baseline documentation: SMB, legacy name resolution, credential protection,
-# NTLM, UAC, firewall, RDP, PowerShell logging, event log size, BitLocker,
+# NTLM, UAC, firewall, RDP, screen lock, PowerShell logging, event log size, BitLocker,
 # Secure Boot, Defender settings and built-in accounts. Reads only; changes
 # nothing. Output: one JSON line with the ids of failed, not applicable and
 # unreadable controls (passed = all others), under 2000 characters.
@@ -106,6 +106,14 @@ Test-Control 'rdp-nla' {
     $deny = Get-RegValue -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server' -Name 'fDenyTSConnections'
     if ($deny -ne 0) { return 'na' }
     (Get-RegValue -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name 'UserAuthentication') -eq 1
+}
+# Screen lock: machine inactivity limit (security option or Intune DeviceLock CSP) at most 5 minutes
+Test-Control 'screen-lock-5min' {
+    $seconds = Get-RegValue -Path $systemPolicies -Name 'InactivityTimeoutSecs'
+    if ($null -ne $seconds -and [int]$seconds -gt 0 -and [int]$seconds -le 300) { return $true }
+    $minutes = Get-RegValue -Path 'HKLM:\SOFTWARE\Microsoft\PolicyManager\current\device\DeviceLock' -Name 'MaxInactivityTimeDeviceLock'
+    if ($null -ne $minutes -and [int]$minutes -gt 0 -and [int]$minutes -le 5) { return $true }
+    $false
 }
 Test-Control 'remote-registry-off' {
     $svc = Get-CimInstance -ClassName Win32_Service -Filter "Name = 'RemoteRegistry'" -ErrorAction Stop

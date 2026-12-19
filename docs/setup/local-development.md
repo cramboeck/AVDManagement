@@ -440,6 +440,36 @@ primaeren Domaene per DNS. Jeder Check hat Befund, Empfehlung und Belege;
 Quellen ohne Berechtigung werden als "nicht pruefbar" gefuehrt, nie als
 Fehler. Der Erfuellungsgrad gewichtet wesentliche Checks dreifach.
 
+### Basisanforderungen (Katalog SEC-BASELINE-KMU)
+
+Zusaetzliche Checks fuer die Sicherheits-Basisanforderungen kleiner und
+mittlerer Unternehmen. Die Spalte "Massnahme" verweist auf die Ids des
+Katalogs; die Zuordnung nutzt spaeter die Profil-Funktion (z. B.
+PROFIL-INNO-2027).
+
+| Check | Massnahme | Quelle | Berechtigung |
+|---|---|---|---|
+| `mfa-registered-users` | ID-01 | Registrierungsbericht, Konten ohne MFA-Methode | `AuditLog.Read.All` (Entra ID P1) |
+| `mfa-exclusions` | ID-01 | Ausnahmen der MFA-Richtlinie fuer alle | `Policy.Read.All` |
+| `admin-separate-accounts` | ID-04 | aktive Verzeichnisrollen, Lizenz mit Postfach (Exchange-Plan ausser FOUNDATION) | `Directory.Read.All` |
+| `admin-phishing-resistant` | ID-05 | Passkey/FIDO2/Windows Hello je Admin, Authentifizierungsstaerke in CA | `AuditLog.Read.All`, `Policy.Read.All` |
+| `device-encryption` | GER-01 | Intune `isEncrypted` (Windows, macOS) | `DeviceManagementManagedDevices.Read.All` |
+| `bitlocker-escrow` | GER-01 | Wiederherstellungsschluessel in Entra je Geraet (nur Metadaten) | `BitLockerKey.ReadBasic.All` oder `BitLockerKey.Read.All` |
+| `antivirus-active` | GER-02 | Defender-Status je Windows-Geraet laut Intune | `DeviceManagementManagedDevices.Read.All` |
+| `screen-lock` | GER-05 | Haertungskontrolle `screen-lock-5min` (InactivityTimeoutSecs bzw. DeviceLock-CSP) | Haertungspruefung eingeschaltet |
+| `mobile-protection` | GER-06 | App-Schutzrichtlinien oder Compliance je iOS/Android | `DeviceManagementApps.Read.All` |
+| `spf`, `dkim`, `dmarc` | MAIL-01..03 | DNS aller verifizierten Maildomains; DMARC braucht rua | keine |
+| `mx-filter` | MAIL-05 | MX auf EOP oder bekanntem Mailfilter | keine |
+| `mailbox-forwarding` | MAIL-04 | Weiterleitung je Postfach (Exchange-Worker) | Exchange-Worker |
+
+Bereits vorhandene Checks decken ID-07 (`legacy-auth-blocked`), GER-03
+(`update-ring-present`, `windows-current-cu`), GER-04
+(`windows-supported-release`) und MAIL-04 (`external-forwarding`) ab.
+Rollen, die ueber PIM nur berechtigt und nicht aktiviert sind, erscheinen
+in `admin-separate-accounts` nicht. Faellt eine Quelle aus, steht der
+betroffene Check auf "nicht pruefbar" mit der Fehlermeldung; die anderen
+laufen weiter.
+
 ## Baselines und Haertung (Sicherheit > Baselines, Best Practices)
 
 Der Tab **Baselines** listet die Intune-Sicherheitsbaselines des Tenants

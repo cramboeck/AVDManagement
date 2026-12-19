@@ -1813,6 +1813,36 @@ export interface DeviceSoftwareSet {
 
 export type DeviceSoftwareInventory = CapabilityResult<DeviceSoftwareSet>;
 
+// ============================================
+// Fakten fuer Basisanforderungen (z. B. SEC-BASELINE-KMU)
+// ============================================
+
+// Konto mit aktiver Verzeichnisrolle (ohne PIM-berechtigte, nicht aktivierte Rollen)
+export interface AdminAccountFact {
+  id: string;
+  displayName: string;
+  userPrincipalName: string;
+  roles: string[];
+  accountEnabled: boolean;
+  // Lizenz mit Exchange-Postfach: Hinweis auf ein Alltagskonto mit Adminrechten
+  hasMailboxLicense: boolean;
+}
+
+// Schutzstatus von Microsoft Defender je Windows-Geraet laut Intune
+export interface DeviceProtectionFact {
+  managedDeviceId: string;
+  malwareProtectionEnabled: boolean | null;
+  realTimeProtectionEnabled: boolean | null;
+  signatureUpdateOverdue: boolean | null;
+}
+
+export interface AppProtectionPolicyFact {
+  id: string;
+  displayName: string;
+  platform: 'ios' | 'android' | 'windows' | 'other';
+  assigned: boolean;
+}
+
 // Gruppierung der Bibliothek in der Oberflaeche
 export type ScriptCategory = 'updates' | 'software' | 'system' | 'security' | 'hardware';
 
@@ -2123,7 +2153,17 @@ export interface ExposureScoreSummary {
   measuredAt: string | null;
 }
 
+// Konto aus dem Registrierungsbericht (nur fuer Anzeige und Prueflisten, nie in Logs)
+export interface AccountRef {
+  userPrincipalName: string;
+  displayName: string;
+}
+
 export interface MfaRegistrationSummary {
+  // Mitglieder ohne registrierte MFA-Methode (hoechstens 200 aufgelistet)
+  usersWithoutMfa?: AccountRef[];
+  // Administratoren ohne phishing-resistente Methode (Passkey, FIDO2, Windows Hello for Business)
+  adminsWithoutPhishingResistant?: AccountRef[];
   totalUsers: number;
   mfaRegistered: number;
   mfaCapable: number;

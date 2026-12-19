@@ -10,6 +10,7 @@ export * from './security/index.js';
 export * from './updates/patch-level.js';
 export * from './licenses/sku-names.js';
 export * from './licenses/license-overview.js';
+export * from './security/requirement-checks.js';
 export * from './updates/driver-inbox.js';
 export * from './apps/index.js';
 export * from './azure/index.js';

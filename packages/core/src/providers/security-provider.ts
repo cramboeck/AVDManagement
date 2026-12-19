@@ -43,12 +43,27 @@ interface GraphControlProfile {
 
 interface GraphRegistrationDetail {
   id: string;
+  userPrincipalName?: string;
+  userDisplayName?: string;
+  methodsRegistered?: string[];
   isAdmin?: boolean;
   isMfaRegistered?: boolean;
   isMfaCapable?: boolean;
   isPasswordlessCapable?: boolean;
   isSsprRegistered?: boolean;
   userType?: string;
+}
+
+// Phishing-resistente Methoden laut methodsRegistered (Passkeys, FIDO2, Windows Hello for Business, Plattform-SSO)
+const PHISHING_RESISTANT_METHODS = new Set(['fido2SecurityKey', 'passKeyDeviceBound', 'passKeyDeviceBoundAuthenticator', 'passKeyDeviceBoundWindowsHello', 'passKeySynced', 'windowsHelloForBusiness', 'macOsSecureEnclaveKey']);
+const ACCOUNT_LIST_MAX = 200;
+
+export function hasPhishingResistantMethod(methods: string[] | undefined): boolean {
+  return (methods ?? []).some((m) => PHISHING_RESISTANT_METHODS.has(m));
+}
+
+function accountRef(d: GraphRegistrationDetail): { userPrincipalName: string; displayName: string } {
+  return { userPrincipalName: d.userPrincipalName ?? d.id, displayName: d.userDisplayName ?? '' };
 }
 
 interface GraphAlert {
@@ -159,7 +174,7 @@ export class SecurityProvider extends BaseResourceProvider {
 
     const details: GraphRegistrationDetail[] = [];
     let next: string | null =
-      '/reports/authenticationMethods/userRegistrationDetails?$select=id,isAdmin,isMfaRegistered,isMfaCapable,isPasswordlessCapable,isSsprRegistered,userType&$top=999';
+      '/reports/authenticationMethods/userRegistrationDetails?$select=id,userPrincipalName,userDisplayName,methodsRegistered,isAdmin,isMfaRegistered,isMfaCapable,isPasswordlessCapable,isSsprRegistered,userType&$top=999';
 
     try {
       while (next) {
@@ -190,6 +205,8 @@ export class SecurityProvider extends BaseResourceProvider {
         ssprRegistered: members.filter((d) => d.isSsprRegistered === true).length,
         admins: admins.length,
         adminsWithoutMfa: admins.filter((d) => d.isMfaRegistered !== true).length,
+        usersWithoutMfa: members.filter((d) => d.isMfaRegistered !== true).slice(0, ACCOUNT_LIST_MAX).map(accountRef),
+        adminsWithoutPhishingResistant: admins.filter((d) => !hasPhishingResistantMethod(d.methodsRegistered)).slice(0, ACCOUNT_LIST_MAX).map(accountRef),
       },
     };
   }

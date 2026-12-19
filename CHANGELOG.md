@@ -47,6 +47,17 @@ Alle nennenswerten Aenderungen an ZeroStress Cockpit. Format angelehnt an
 
 ### Hinzugefuegt
 
+- Best Practices um Basisanforderungen erweitert (Katalog SEC-BASELINE-KMU):
+  Konten ohne MFA (namentlich), Ausnahmen der MFA-Richtlinie, Admin-Rollen
+  auf Konten mit Postfach, phishing-resistente Anmeldung fuer Admins,
+  Verschluesselung von Windows- und Mac-Geraeten, BitLocker-Schluessel in
+  Entra, Defender-Echtzeitschutz je Geraet, Bildschirmsperre (neue
+  Haertungskontrolle `screen-lock-5min`, Skript ZSC-hardening 1.1.0),
+  Absicherung von iOS/Android, SPF/DKIM/DMARC fuer alle Maildomains (DMARC
+  mit Berichtsadresse), Mailfilter per MX und Weiterleitung je Postfach.
+  Neuer Provider `BaselineFactsProvider`. Faellt eine Quelle aus, meldet
+  nur der betroffene Check "nicht pruefbar".
+
 - Lizenzuebersicht unterscheidet gekauft, Testversion und kostenlos:
   virale Kontingente (ab 10000 Einheiten, z. B. SPZA_IW) und Testversionen
   zaehlen nicht mehr als gekauft. "Gesperrt"/"Kulanz" nur bei tatsaechlich

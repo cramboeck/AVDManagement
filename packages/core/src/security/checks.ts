@@ -10,6 +10,7 @@
 
 import type { BaselineKind, BaselineOverview, CapabilityResult, HardeningSummary, CapabilityUnavailableReason, SecurityCheck, SecurityCheckReport, SecurityCheckStatus, WindowsUpdatePolicies, WindowsUpdateSummary } from '@zerostress/types';
 import { RESTRICTED_GUEST_ROLE_IDS, type ConditionalAccessPolicy, type TenantPolicySnapshot } from '../providers/policy-provider.js';
+import { evaluateRequirementChecks, type RequirementCheckInput } from './requirement-checks.js';
 
 export interface MailAuthRecords {
   domain: string;
@@ -34,6 +35,8 @@ export interface CheckInput {
   hardening?: HardeningSummary | null;
   // Windows-Patch-Stand und Update-Richtlinien; undefined = nicht abgefragt
   windowsUpdates?: { summary: WindowsUpdateSummary; policies: WindowsUpdatePolicies | null } | null;
+  // Basisanforderungen (SEC-BASELINE-KMU); mit mailDomains ersetzt es die Mail-Pruefung der Primaerdomain
+  requirements?: RequirementCheckInput;
 }
 
 const NO_EXPIRY_DAYS = 2147483647;
@@ -385,8 +388,8 @@ export function evaluateChecks(input: CheckInput): SecurityCheck[] {
     }
   }
 
-  // 19. Mail-Authentifizierung per DNS
-  if (mailAuth) {
+  // 19. Mail-Authentifizierung per DNS (nur Primaerdomain, wenn keine Liste aller Maildomains vorliegt)
+  if (mailAuth && !(input.requirements?.mailDomains && input.requirements.mailDomains.length > 0)) {
     const d = mailAuth.domain;
     if (mailAuth.error) {
       checks.push(check('spf', 'mail', `SPF fuer ${d}`, 2, 'unknown', `DNS nicht abfragbar: ${mailAuth.error}`, 'SPF-TXT-Eintrag mit include:spf.protection.outlook.com und -all setzen.'));
@@ -409,6 +412,8 @@ export function evaluateChecks(input: CheckInput): SecurityCheck[] {
       );
     }
   }
+
+  if (input.requirements) checks.push(...evaluateRequirementChecks({ ...input.requirements, conditionalAccess: input.requirements.conditionalAccess ?? policies.conditionalAccess, tenantDomains: input.requirements.tenantDomains ?? (policies.domains.available ? policies.domains.data : []) }));
 
   const order: Record<SecurityCheckStatus, number> = { fail: 0, warn: 1, unknown: 2, pass: 3, 'not-applicable': 4 };
   return checks.sort((a, b) => order[a.status] - order[b.status] || b.weight - a.weight || a.title.localeCompare(b.title, 'de'));

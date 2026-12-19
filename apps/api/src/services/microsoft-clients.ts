@@ -30,6 +30,7 @@ import {
   DEFENDER_API_BASE_URL,
   DEFENDER_ORIGINS,
   WindowsUpdateProvider,
+  BaselineFactsProvider,
   NotFoundError,
 } from '@zerostress/core';
 import { db, managedTenants } from '../db/index.js';
@@ -176,6 +177,13 @@ export function getBaselineProvider(): BaselineProvider {
 }
 
 let policyProvider: PolicyProvider | null = null;
+
+let baselineFactsProvider: BaselineFactsProvider | null = null;
+
+export function getBaselineFactsProvider(): BaselineFactsProvider {
+  if (!baselineFactsProvider) baselineFactsProvider = new BaselineFactsProvider(getGraphClient());
+  return baselineFactsProvider;
+}
 
 export function getPolicyProvider(): PolicyProvider {
   if (!policyProvider) {

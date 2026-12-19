@@ -158,8 +158,8 @@ const definitions: ScriptDefinition[] = [
     category: 'security',
     displayName: 'Geraete-Haertung',
     description:
-      'Fuer den taeglichen Zeitplan: 26 Haertungskontrollen aus der Microsoft-Sicherheitsbaseline (SMB, LLMNR, Anmeldeinformationsschutz, NTLM, UAC, Firewall, RDP, PowerShell-Protokollierung, BitLocker, Secure Boot, Defender, integrierte Konten). Nur lesend; meldet die Ids nicht erfuellter Kontrollen.',
-    version: '1.0.0',
+      'Fuer den taeglichen Zeitplan: 27 Haertungskontrollen aus der Microsoft-Sicherheitsbaseline (SMB, LLMNR, Anmeldeinformationsschutz, NTLM, UAC, Firewall, RDP, Bildschirmsperre, PowerShell-Protokollierung, BitLocker, Secure Boot, Defender, integrierte Konten). Nur lesend; meldet die Ids nicht erfuellter Kontrollen.',
+    version: '1.1.0',
     detectionFile: 'hardening.detect.ps1',
     remediationFile: null,
     remediationSummary: null,

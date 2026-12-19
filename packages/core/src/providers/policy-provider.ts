@@ -53,6 +53,9 @@ export interface DomainPasswordPolicy {
   domain: string;
   isDefault: boolean;
   passwordValidityPeriodInDays: number | null;
+  // Verifiziert und fuer E-Mail freigeschaltet: Kandidat fuer SPF/DKIM/DMARC-Pruefung
+  isVerified?: boolean;
+  supportsEmail?: boolean;
 }
 
 export interface TenantPolicySnapshot {
@@ -165,12 +168,18 @@ export class PolicyProvider extends BaseResourceProvider {
         return members.value.length;
       }),
       this.guard('Directory.Read.All', async () => {
-        const response = await this.graphClient.get<GraphResponse<{ id: string; isDefault?: boolean; passwordValidityPeriodInDays?: number | null }[]>>(
+        const response = await this.graphClient.get<GraphResponse<{ id: string; isDefault?: boolean; isVerified?: boolean; supportedServices?: string[]; passwordValidityPeriodInDays?: number | null }[]>>(
           tenantId,
-          '/domains?$select=id,isDefault,passwordValidityPeriodInDays',
+          '/domains?$select=id,isDefault,isVerified,supportedServices,passwordValidityPeriodInDays',
           this.directoryScopes
         );
-        return response.value.map((d) => ({ domain: d.id, isDefault: d.isDefault === true, passwordValidityPeriodInDays: d.passwordValidityPeriodInDays ?? null }));
+        return response.value.map((d) => ({
+          domain: d.id,
+          isDefault: d.isDefault === true,
+          passwordValidityPeriodInDays: d.passwordValidityPeriodInDays ?? null,
+          isVerified: d.isVerified === true,
+          supportsEmail: (d.supportedServices ?? []).includes('Email'),
+        }));
       }),
       this.guard('DeviceManagementConfiguration.ReadWrite.All', async () => {
         const response = await this.graphClient.get<GraphResponse<{ id: string }[]>>(tenantId, '/deviceManagement/deviceCompliancePolicies?$select=id', this.intuneScopes);

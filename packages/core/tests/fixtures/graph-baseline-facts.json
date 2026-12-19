@@ -1,0 +1,44 @@
+{
+  "directoryRoles": {
+    "value": [
+      {
+        "id": "role-ga",
+        "displayName": "Global Administrator",
+        "members": [
+          { "@odata.type": "#microsoft.graph.user", "id": "u-chef", "displayName": "Chef", "userPrincipalName": "chef@contoso.de" },
+          { "@odata.type": "#microsoft.graph.user", "id": "u-adm", "displayName": "Adm Chef", "userPrincipalName": "adm-chef@contoso.de" },
+          { "@odata.type": "#microsoft.graph.servicePrincipal", "id": "sp-1", "displayName": "Some App" }
+        ]
+      },
+      {
+        "id": "role-ua",
+        "displayName": "User Administrator",
+        "members": [{ "@odata.type": "#microsoft.graph.user", "id": "u-chef", "displayName": "Chef", "userPrincipalName": "chef@contoso.de" }]
+      }
+    ]
+  },
+  "subscribedSkus": {
+    "value": [
+      { "skuId": "sku-bp", "servicePlans": [{ "servicePlanName": "EXCHANGE_S_STANDARD", "appliesTo": "User" }, { "servicePlanName": "INTUNE_A", "appliesTo": "User" }] },
+      { "skuId": "sku-intune", "servicePlans": [{ "servicePlanName": "EXCHANGE_S_FOUNDATION", "appliesTo": "Company" }, { "servicePlanName": "INTUNE_A", "appliesTo": "User" }] }
+    ]
+  },
+  "users": {
+    "u-chef": { "id": "u-chef", "accountEnabled": true, "assignedLicenses": [{ "skuId": "sku-bp" }] },
+    "u-adm": { "id": "u-adm", "accountEnabled": true, "assignedLicenses": [{ "skuId": "sku-intune" }] }
+  },
+  "recoveryKeys": {
+    "value": [
+      { "id": "k1", "deviceId": "AAD-1", "volumeType": "operatingSystemVolume" },
+      { "id": "k2", "deviceId": "aad-2", "volumeType": "fixedDataVolume" }
+    ]
+  },
+  "protectionState": { "malwareProtectionEnabled": true, "realTimeProtectionEnabled": false, "signatureUpdateOverdue": false },
+  "managedAppPolicies": {
+    "value": [
+      { "@odata.type": "#microsoft.graph.iosManagedAppProtection", "id": "a1", "displayName": "iOS Schutz", "isAssigned": true },
+      { "@odata.type": "#microsoft.graph.androidManagedAppProtection", "id": "a2", "displayName": "Android Schutz", "isAssigned": false },
+      { "@odata.type": "#microsoft.graph.targetedManagedAppConfiguration", "id": "a3", "displayName": "Konfiguration" }
+    ]
+  }
+}

@@ -66,6 +66,7 @@ danach             R1.1+ Ausbau          Server (Arc), Modul-Registry, Abrechnun
 |---|---|---|
 | 1 | Lizenzuebersicht je Kunde und ueber alle Kunden | erledigt 11.12. |
 | 2 | Skriptansicht: Verlauf als Tabelle, Ablaufphasen, Ergebnis-Reiter, Vergleich, Kategorien | erledigt 11.12. |
+| 3 | Automatische Checks fuer Basisanforderungen (SEC-BASELINE-KMU) | erledigt 19.12. |
 
 ### Probelauf (24.12. bis 1.1.)
 
@@ -91,9 +92,10 @@ installieren (aendert nichts an den Servern selbst).
 
 | Release | Inhalt | Voraussetzung |
 |---|---|---|
-| 1.1 | **Server ueber Azure Arc + Update Manager**: Stufe 1 lesend (Bestand, fehlende Updates, Supportende Server 2016), Stufe 2 Jobs (pruefen, installieren, Wartungsfenster) | Arc-Agent auf Kundenservern, Azure-Abo je Kunde, Rollen auf dem Abo |
-| 1.2 | **Modul-Registry** im Code (ADR-003): Navigation, Routen, Jobs, Berechtigungen je Modul aus einem Contract | Voraussetzung fuer Verkauf und fuer neue Module ohne Core-Aenderung |
-| 1.3 | **Abrechnung**: Lizenzen gekauft/vergeben/berechnet je Kunde, Daten von ADN | Antwort von ADN zur Schnittstelle; Entscheidung Ramboflow oder Konsole |
+| 1.1 | **Kataloge und Profile** (SEC-BASELINE-KMU, PROFIL-INNO-2027): Zuordnung der Checks, Bestaetigungen je Massnahme, Nachweis-Bericht, Register ORG-01/02 als CSV; vor der Inno-Frist 31.01.2027 | Checks aus 1.0 |
+| 1.2 | **Server ueber Azure Arc + Update Manager**: Stufe 1 lesend (Bestand, fehlende Updates, Supportende Server 2016), Stufe 2 Jobs (pruefen, installieren, Wartungsfenster) | Arc-Agent auf Kundenservern, Azure-Abo je Kunde, Rollen auf dem Abo |
+| 1.3 | **Modul-Registry** im Code (ADR-003): Navigation, Routen, Jobs, Berechtigungen je Modul aus einem Contract | Voraussetzung fuer Verkauf und fuer neue Module ohne Core-Aenderung |
+| 1.4 | **Abrechnung**: Lizenzen gekauft/vergeben/berechnet je Kunde, Daten von ADN | Antwort von ADN zur Schnittstelle; Entscheidung Ramboflow oder Konsole |
 | 1.x | Windows 365, Patch-Standard ueber alle Kunden mit Abweichungen, Pilot/Breit fuer Drittanbieter-Apps | nach Bedarf |
 | 2.0 | Verkauf an andere MSPs: Mandanten je MSP, Onboarding, externer Pentest, Publisher-Verifizierung, AVV | 1.2 |
 

@@ -82,8 +82,8 @@ describe('SecurityProvider', () => {
     graph.get
       .mockResolvedValueOnce({
         value: [
-          { id: 'u1', isAdmin: true, isMfaRegistered: true, isMfaCapable: true, isPasswordlessCapable: true, isSsprRegistered: true, userType: 'member' },
-          { id: 'u2', isAdmin: true, isMfaRegistered: false, isMfaCapable: false, isPasswordlessCapable: false, isSsprRegistered: false, userType: 'member' },
+          { id: 'u1', userPrincipalName: 'adm1@x.de', userDisplayName: 'Adm 1', methodsRegistered: ['microsoftAuthenticatorPush', 'passKeyDeviceBoundAuthenticator'], isAdmin: true, isMfaRegistered: true, isMfaCapable: true, isPasswordlessCapable: true, isSsprRegistered: true, userType: 'member' },
+          { id: 'u2', userPrincipalName: 'adm2@x.de', userDisplayName: 'Adm 2', methodsRegistered: [], isAdmin: true, isMfaRegistered: false, isMfaCapable: false, isPasswordlessCapable: false, isSsprRegistered: false, userType: 'member' },
         ],
         '@odata.nextLink': 'https://graph.microsoft.com/v1.0/next',
       })
@@ -105,7 +105,11 @@ describe('SecurityProvider', () => {
       ssprRegistered: 1,
       admins: 2,
       adminsWithoutMfa: 1,
+      usersWithoutMfa: [{ userPrincipalName: 'adm2@x.de', displayName: 'Adm 2' }],
+      // u1 hat einen Passkey in der Authenticator-App, u2 nichts
+      adminsWithoutPhishingResistant: [{ userPrincipalName: 'adm2@x.de', displayName: 'Adm 2' }],
     });
+    expect(graph.get.mock.calls[0][1]).toContain('methodsRegistered');
   });
 
   it('marks the registration report as premium-required without P1', async () => {

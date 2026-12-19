@@ -26,3 +26,4 @@ export * from './baseline-provider.js';
 export * from './remote-support-provider.js';
 export * from './sharepoint-provider.js';
 export * from './windows-update-provider.js';
+export * from './baseline-facts-provider.js';
