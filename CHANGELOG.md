@@ -50,6 +50,15 @@ Alle nennenswerten Aenderungen an ZeroStress Cockpit. Format angelehnt an
 
 ### Hinzugefuegt
 
+- Sicherheitsstandard fuer alle Kunden (Seite **Sicherheitsstandard**,
+  Katalog SEC-BASELINE-KMU 1.1 mit 47 Massnahmen): Stand je Massnahme aus
+  den Best-Practice-Checks oder aus Bestaetigungen mit Gueltigkeit und
+  Audit, Erfuellungsgrad Basis/Erweitert, Uebersicht ueber alle Kunden,
+  druckbarer Nachweis-Bericht, Register als CSV (Admins, Anwendungen,
+  Geraete). Neue Checks `edr-coverage` und `laps-enabled`. Tabelle
+  `standard_attestations` (Migration 0001). CSV-Export aller Tabellen gegen
+  Formel-Injektion geschuetzt. CI fuehrt die Postgres-Integrationstests aus.
+
 - Betrieb (`deploy/`): naechtliche Sicherung mit geprueftem pg_dump und
   restic (verschluesselt, ausserhalb des Servers, 30 Tage taeglich, 13 Monate
   monatlich), monatlicher Wiederherstellungstest in eine Testdatenbank mit

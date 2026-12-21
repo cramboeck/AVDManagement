@@ -21,7 +21,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       <CommandPalette />
       <JobToaster />
       <div className="flex min-h-screen">
-        <aside className="fixed left-0 top-0 z-30 flex h-screen w-64 flex-col border-r bg-background">
+        <aside className="fixed left-0 top-0 z-30 flex h-screen w-64 flex-col border-r bg-background print:hidden">
           <div className="flex h-14 items-center border-b px-4">
             <Link href="/" className="text-lg font-semibold">
               ZeroStress
@@ -70,12 +70,12 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           </div>
         </aside>
 
-        <main className="ml-64 flex-1">
-          <header className="sticky top-0 z-20 flex h-14 items-center border-b bg-background/95 px-6 backdrop-blur">
+        <main className="ml-64 flex-1 print:ml-0">
+          <header className="sticky top-0 z-20 flex h-14 items-center border-b bg-background/95 px-6 backdrop-blur print:hidden">
             <BreadcrumbNav pathname={pathname} />
           </header>
           <ReadOnlyBanner />
-          <div className="p-6">{children}</div>
+          <div className="p-6 print:p-0">{children}</div>
         </main>
       </div>
     </>
@@ -98,6 +98,7 @@ const navItems = [
   { href: '/updates', label: 'Updates', icon: SoftwareIcon },
   { href: '/network', label: 'Netzwerk', icon: NetworkIcon },
   { href: '/security', label: 'Sicherheit', icon: ShieldIcon },
+  { href: '/standard', label: 'Sicherheitsstandard', icon: ShieldIcon },
   { href: '/alerts', label: 'Alerts', icon: BellIcon },
   { href: '/jobs', label: 'Jobs', icon: JobsIcon },
   { href: '/audit', label: 'Audit-Log', icon: AuditIcon },

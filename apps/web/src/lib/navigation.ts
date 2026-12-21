@@ -25,6 +25,7 @@ export const PALETTE_TARGETS: PaletteTarget[] = [
   { href: '/network', label: 'Netzwerk', keywords: 'verbindungen hunting' },
   { href: '/security', label: 'Sicherheit', keywords: 'secure score best practices baselines haertung cis' },
   { href: '/security/vulnerabilities', label: 'Schwachstellen', keywords: 'cve vulnerability' },
+  { href: '/standard', label: 'Sicherheitsstandard', keywords: 'standard kmu basis nachweis bestaetigung versicherung cyber register bericht' },
   { href: '/alerts', label: 'Alerts', keywords: 'anomalie monitor' },
   { href: '/jobs', label: 'Jobs', keywords: 'freigabe vorschau' },
   { href: '/audit', label: 'Audit-Log', keywords: 'protokoll wer wann' },

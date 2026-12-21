@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { toCsv as toCsvLines } from '@/lib/csv';
 import clsx from 'clsx';
 
 export type SortDirection = 'asc' | 'desc';
@@ -90,16 +91,14 @@ export function formatCellValue(value: CellValue): string {
 }
 
 function toCsv<T>(rows: T[], columns: ColumnDef<T>[]): string {
-  const escape = (value: CellValue): string => {
-    const text = value instanceof Date ? value.toISOString() : value === null || value === undefined ? '' : String(value);
-    return /[";\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-  };
-  const lines = [columns.map((c) => escape(c.header)).join(';')];
-  for (const row of rows) {
-    lines.push(columns.map((c) => escape(c.accessor(row))).join(';'));
-  }
-  // BOM, damit Excel UTF-8 erkennt
-  return `﻿${lines.join('\r\n')}`;
+  // Gemeinsamer Baustein: Excel-tauglich und gegen Formel-Injektion geschuetzt
+  return toCsvLines(
+    columns.map((c) => c.header),
+    rows.map((row) => columns.map((c) => {
+      const value = c.accessor(row);
+      return value instanceof Date ? value.toISOString() : value;
+    }))
+  );
 }
 
 export function DataTable<T>({

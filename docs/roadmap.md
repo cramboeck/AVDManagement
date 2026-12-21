@@ -92,7 +92,7 @@ installieren (aendert nichts an den Servern selbst).
 
 | Release | Inhalt | Voraussetzung |
 |---|---|---|
-| 1.1 | **Kataloge und Profile** (SEC-BASELINE-KMU, PROFIL-INNO-2027): Zuordnung der Checks, Bestaetigungen je Massnahme, Nachweis-Bericht, Register ORG-01/02 als CSV; vor der Inno-Frist 31.01.2027 | Checks aus 1.0 |
+| 1.1 | **Sicherheitsstandard** fuer alle Kunden (SEC-BASELINE-KMU): erledigt 21.12., vorgezogen. Offen: optionale Profile (z. B. Versicherer) als Auswahl mit Pflicht/Empfehlung | Checks aus 1.0 |
 | 1.2 | **Server ueber Azure Arc + Update Manager**: Stufe 1 lesend (Bestand, fehlende Updates, Supportende Server 2016), Stufe 2 Jobs (pruefen, installieren, Wartungsfenster) | Arc-Agent auf Kundenservern, Azure-Abo je Kunde, Rollen auf dem Abo |
 | 1.3 | **Modul-Registry** im Code (ADR-003): Navigation, Routen, Jobs, Berechtigungen je Modul aus einem Contract | Voraussetzung fuer Verkauf und fuer neue Module ohne Core-Aenderung |
 | 1.4 | **Abrechnung**: Lizenzen gekauft/vergeben/berechnet je Kunde, Daten von ADN | Antwort von ADN zur Schnittstelle; Entscheidung Ramboflow oder Konsole |

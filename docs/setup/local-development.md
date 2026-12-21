@@ -470,6 +470,39 @@ in `admin-separate-accounts` nicht. Faellt eine Quelle aus, steht der
 betroffene Check auf "nicht pruefbar" mit der Fehlermeldung; die anderen
 laufen weiter.
 
+## Sicherheitsstandard (Seite Sicherheitsstandard)
+
+Allgemeiner Standard fuer alle Kunden: Katalog SEC-BASELINE-KMU (47
+Massnahmen, Stufen Basis und Erweitert) unter
+`packages/core/src/standards/sec-baseline-kmu.ts`.
+
+- **Automatisch:** Massnahmen mit zugeordneten Best-Practice-Checks (Tabelle
+  oben) bekommen ihren Stand aus den Checks; der schlechteste Check zaehlt.
+  Eine Bestaetigung kann einen fehlschlagenden Check nicht ueberstimmen, nur
+  einspringen, wenn der Check nicht pruefbar ist (z. B. fehlende Lizenz).
+- **Bestaetigt:** alle anderen Massnahmen (Datensicherung, Schulung,
+  Verhaltensregeln, Website ...) mit Kommentar, Ablage des Nachweises und
+  Gueltigkeit (Vorschlag 12 Monate). Abgelaufene Bestaetigungen zaehlen als
+  offen; 30 Tage vorher erscheint "laeuft bald ab". "Trifft nicht zu" braucht
+  eine Begruendung. Jede Aenderung und jeder abgelehnte Versuch steht im
+  Audit (`standard.attest`, `standard.attest.remove`).
+- **Erfuellungsgrad** je Stufe: erfuellt zaehlt voll, teilweise halb, nicht
+  zutreffend nicht.
+- **Alle Kunden:** Basis/Erweitert in Prozent, offene Basis-Massnahmen,
+  ablaufende und abgelaufene Bestaetigungen; Checks je Kunde 15 Minuten
+  zwischengespeichert ("Neu pruefen" liest sofort).
+- **Bericht:** Sicherheitsstandard > Bericht, druckt bzw. speichert als PDF
+  (Seitenleiste wird beim Drucken ausgeblendet).
+- **Register (CSV):** Administratoren (aktive Verzeichnisrollen),
+  Unternehmensanwendungen mit delegierten Berechtigungen und Consent
+  (`Directory.Read.All`), Geraete. CSV-Zellen mit = + - @ am Anfang werden
+  entschaerft (keine Formeln in Excel).
+
+Neue Checks dafuer: `edr-coverage` (GER-08, Intune-Computer auch in Defender
+onboarded) und `laps-enabled` (ID-08, LAPS-Kennwort in Entra je
+Windows-Geraet, `DeviceLocalCredential.ReadBasic.All`). Braucht
+`npm run db:push` bzw. `db:migrate` (Tabelle `standard_attestations`).
+
 ## Baselines und Haertung (Sicherheit > Baselines, Best Practices)
 
 Der Tab **Baselines** listet die Intune-Sicherheitsbaselines des Tenants
