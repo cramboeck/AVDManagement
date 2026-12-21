@@ -403,3 +403,30 @@ export const syncedSessionHosts = pgTable('synced_session_hosts', {
   vmId: varchar('vm_id', { length: 100 }),
   syncedAt: timestamp('synced_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+// Bestaetigungen zum Sicherheitsstandard je Kunde und Massnahme (aktueller Stand;
+// der Verlauf steht unveraenderlich im Audit-Log)
+export const standardAttestations = pgTable(
+  'standard_attestations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    mspId: uuid('msp_id').notNull().references(() => mspOrganizations.id),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => managedTenants.id, { onDelete: 'cascade' }),
+    catalogId: varchar('catalog_id', { length: 40 }).notNull(),
+    catalogVersion: varchar('catalog_version', { length: 20 }).notNull(),
+    measureId: varchar('measure_id', { length: 20 }).notNull(),
+    status: varchar('status', { length: 20 }).notNull(),
+    comment: text('comment').notNull(),
+    evidenceRef: varchar('evidence_ref', { length: 500 }),
+    validUntil: timestamp('valid_until', { withTimezone: true }),
+    attestedBy: uuid('attested_by')
+      .notNull()
+      .references(() => mspUsers.id),
+    attestedAt: timestamp('attested_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    uniqueMeasure: uniqueIndex('standard_attestations_tenant_measure').on(table.tenantId, table.catalogId, table.measureId),
+  })
+);

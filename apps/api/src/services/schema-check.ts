@@ -29,6 +29,7 @@ const REQUIRED_COLUMNS: ReadonlyArray<readonly [table: string, column: string]> 
   ['cve_explanations', 'cve_id'],
   ['managed_tenants', 'access_mode'],
   ['login_attempts', 'id'],
+  ['standard_attestations', 'id'],
 ];
 
 export interface SchemaCheckResult {
