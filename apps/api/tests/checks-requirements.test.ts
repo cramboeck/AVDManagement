@@ -22,6 +22,7 @@ const facts = {
   listBitLockerEscrowedDevices: vi.fn(async () => {
     throw new Error('Graph 503');
   }),
+  listLapsDeviceIds: vi.fn(async () => ({ available: true, data: ['aad-1'] })),
   getProtectionStates: vi.fn(async () => ({ available: true, data: [] })),
   listAppProtectionPolicies: vi.fn(async () => ({ available: true, data: [] })),
 };
@@ -33,7 +34,7 @@ vi.mock('../src/services/microsoft-clients.js', () => ({
   getBaselineFactsProvider: () => facts,
 }));
 vi.mock('../src/services/inventory.js', () => ({
-  getDeviceInventory: async () => ({ items: [{ id: 'd', name: 'PC1', operatingSystem: 'Windows', azureAdDeviceId: 'aad-1', intune: { managedDeviceId: 'm1', isEncrypted: true } }] }),
+  getDeviceInventory: async () => ({ items: [{ id: 'd', name: 'PC1', operatingSystem: 'Windows', azureAdDeviceId: 'aad-1', intune: { managedDeviceId: 'm1', isEncrypted: true }, defender: null }], intune: { available: true, data: { count: 1 } }, defender: { available: true, data: { count: 0 } } }),
 }));
 vi.mock('../src/services/exchange.js', () => ({ getExchangeFacts: async () => null }));
 vi.mock('../src/services/hardening.js', () => ({ getHardeningStatus: async () => ({ enabled: false, summary: null }) }));
@@ -50,6 +51,8 @@ describe('requirement checks in the security report', () => {
     expect(status['bitlocker-escrow']).toBe('unknown');
     expect(report.checks.find((c) => c.id === 'bitlocker-escrow')!.summary).toContain('Graph 503');
     expect(status['device-encryption']).toBe('pass');
+    expect(status['laps-enabled']).toBe('pass');
+    expect(status['edr-coverage']).toBe('fail');
     expect(status['screen-lock']).toBe('unknown');
     expect(status['mailbox-forwarding']).toBe('unknown');
     expect(facts.getProtectionStates).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'tenant-a' }), ['m1']);

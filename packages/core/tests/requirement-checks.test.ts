@@ -95,6 +95,21 @@ describe('device requirements', () => {
     expect(byId(evaluateRequirementChecks({ devices, protection: { available: true, data: [] } }), 'antivirus-active')!.status).toBe('unknown');
   });
 
+  it('GER-08: EDR coverage for Windows and Mac, unknown when Defender is not readable', () => {
+    const devices = [device({ defenderOnboarded: true }), device({ managedDeviceId: 'm2', name: 'MAC1', platform: 'macos', defenderOnboarded: false }), device({ managedDeviceId: 'm3', platform: 'ios', defenderOnboarded: false })];
+    const checks = evaluateRequirementChecks({ devices, defenderSource: { available: true, data: { count: 1 } } });
+    expect(byId(checks, 'edr-coverage')).toMatchObject({ status: 'fail', evidence: { missing: 1, devices: 2 } });
+    const unlicensed = evaluateRequirementChecks({ devices, defenderSource: { available: false, reason: 'not-licensed', missingPermission: null, detail: null } });
+    expect(byId(unlicensed, 'edr-coverage')!.status).toBe('unknown');
+  });
+
+  it('ID-08: LAPS per Windows device, warn when only some devices miss it', () => {
+    const devices = [device({}), device({ managedDeviceId: 'm2', azureAdDeviceId: 'AAD-2', name: 'PC2' })];
+    expect(byId(evaluateRequirementChecks({ devices, lapsDevices: { available: true, data: ['aad-1', 'aad-2'] } }), 'laps-enabled')!.status).toBe('pass');
+    expect(byId(evaluateRequirementChecks({ devices, lapsDevices: { available: true, data: ['aad-1'] } }), 'laps-enabled')).toMatchObject({ status: 'warn', evidence: { missing: 1 } });
+    expect(byId(evaluateRequirementChecks({ devices, lapsDevices: { available: true, data: [] } }), 'laps-enabled')!.status).toBe('fail');
+  });
+
   it('GER-05: screen lock from the hardening control', () => {
     const hardening = (failing: number, passing: number) => ({ devicesReporting: 3, staleDevices: 0, scorePercent: 80, devices: [], controls: [{ id: 'screen-lock-5min', area: 'system', title: 't', recommendation: 'r', weight: 2, failing, passing, notApplicable: 0, unreadable: 0 }] }) as unknown as HardeningSummary;
     expect(byId(evaluateRequirementChecks({ hardening: hardening(1, 2) }), 'screen-lock')!.status).toBe('fail');

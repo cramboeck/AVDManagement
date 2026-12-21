@@ -10,7 +10,7 @@
  * kein Fehler; Drosselung und Serverfehler werden weitergereicht.
  */
 
-import type { AdminAccountFact, AppProtectionPolicyFact, CapabilityResult, DeviceProtectionFact } from '@zerostress/types';
+import type { AdminAccountFact, AppProtectionPolicyFact, CapabilityResult, DeviceProtectionFact, EnterpriseAppFact } from '@zerostress/types';
 import { BaseResourceProvider, type ProviderContext } from './resource-provider.js';
 import { GraphClient, type GraphBatchRequest, type GraphResponse } from './graph-client.js';
 import { GraphApiError } from '../errors.js';
@@ -52,6 +52,24 @@ interface GraphManagedAppPolicy {
   displayName?: string;
   isAssigned?: boolean;
 }
+
+interface GraphServicePrincipal {
+  id: string;
+  displayName?: string;
+  appOwnerOrganizationId?: string | null;
+  publisherName?: string | null;
+  accountEnabled?: boolean;
+  servicePrincipalType?: string;
+}
+
+interface GraphPermissionGrant {
+  clientId: string;
+  consentType?: string;
+  scope?: string | null;
+}
+
+// Mandanten, denen Microsoft-eigene Anwendungen gehoeren
+const MICROSOFT_OWNER_TENANTS = new Set(['f8cdef31-a31e-4b4a-93e4-5f571e91255a', '72f988bf-86f1-41af-91ab-2d7cd011db47']);
 
 // Exchange-Plaene mit Postfach; EXCHANGE_S_FOUNDATION steckt auch in Lizenzen ohne Postfach
 const MAILBOX_PLAN = /^EXCHANGE_S_(?!FOUNDATION)/;
@@ -198,6 +216,67 @@ export class BaselineFactsProvider extends BaseResourceProvider {
       };
     } catch (error) {
       const unavailable = asUnavailable(error, 'DeviceManagementApps.Read.All');
+      if (unavailable) return unavailable;
+      throw error;
+    }
+  }
+
+  /** Entra-Geraete-IDs mit gesicherten LAPS-Kennwoertern (nur Metadaten, nie das Kennwort). */
+  async listLapsDeviceIds(ctx: ProviderContext): Promise<CapabilityResult<string[]>> {
+    this.validateContext(ctx);
+    try {
+      const { items } = await this.graphClient.getAllPages<{ id: string }>(ctx.tenantId as string, '/directory/deviceLocalCredentials?$select=id,deviceName,lastBackupDateTime', ['DeviceLocalCredential.Read.All'], { maxItems: 10000 });
+      return { available: true, data: items.map((i) => i.id.toLowerCase()) };
+    } catch (error) {
+      const unavailable = asUnavailable(error, 'DeviceLocalCredential.ReadBasic.All');
+      if (unavailable) return unavailable;
+      throw error;
+    }
+  }
+
+  /**
+   * Unternehmensanwendungen fuer das Software- und Schnittstellenverzeichnis:
+   * alle nicht von Microsoft stammenden Anwendungen und jede Anwendung mit
+   * erteiltem Consent, je mit den delegierten Berechtigungen.
+   */
+  async listEnterpriseApps(ctx: ProviderContext): Promise<CapabilityResult<EnterpriseAppFact[]>> {
+    this.validateContext(ctx);
+    const tenantId = ctx.tenantId as string;
+    try {
+      const [principals, grants] = await Promise.all([
+        this.graphClient.getAllPages<GraphServicePrincipal>(tenantId, '/servicePrincipals?$select=id,displayName,appOwnerOrganizationId,publisherName,accountEnabled,servicePrincipalType&$top=999', this.requiredScopes, { maxItems: 5000 }),
+        this.graphClient.getAllPages<GraphPermissionGrant>(tenantId, '/oauth2PermissionGrants?$top=999', this.requiredScopes, { maxItems: 10000 }),
+      ]);
+      const scopes = new Map<string, { scopes: Set<string>; allUsers: boolean }>();
+      for (const g of grants.items) {
+        const entry = scopes.get(g.clientId) ?? { scopes: new Set<string>(), allUsers: false };
+        for (const s of (g.scope ?? '').split(' ').filter(Boolean)) entry.scopes.add(s);
+        if (g.consentType === 'AllPrincipals') entry.allUsers = true;
+        scopes.set(g.clientId, entry);
+      }
+      const data = principals.items
+        .map((p) => {
+          const microsoft = MICROSOFT_OWNER_TENANTS.has((p.appOwnerOrganizationId ?? '').toLowerCase());
+          const grant = scopes.get(p.id);
+          return {
+            fact: {
+              id: p.id,
+              displayName: p.displayName ?? p.id,
+              publisher: p.publisherName ?? null,
+              microsoftFirstParty: microsoft,
+              delegatedScopes: grant ? Array.from(grant.scopes).sort() : [],
+              consentForAllUsers: grant?.allUsers ?? false,
+              enabled: p.accountEnabled !== false,
+            } satisfies EnterpriseAppFact,
+            keep: (!microsoft && (p.servicePrincipalType ?? 'Application') === 'Application') || !!grant,
+          };
+        })
+        .filter((x) => x.keep)
+        .map((x) => x.fact)
+        .sort((a, b) => Number(a.microsoftFirstParty) - Number(b.microsoftFirstParty) || a.displayName.localeCompare(b.displayName, 'de'));
+      return { available: true, data };
+    } catch (error) {
+      const unavailable = asUnavailable(error, 'Directory.Read.All');
       if (unavailable) return unavailable;
       throw error;
     }

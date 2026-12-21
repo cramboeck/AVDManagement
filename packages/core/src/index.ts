@@ -16,3 +16,4 @@ export * from './apps/index.js';
 export * from './azure/index.js';
 export * from './auth/index.js';
 export * from './errors.js';
+export * from './standards/index.js';

@@ -112,4 +112,37 @@ describe('BaselineFactsProvider', () => {
       await expect(provider.listAppProtectionPolicies(ctx)).rejects.toMatchObject({ statusCode: 429 });
     });
   });
+
+  describe('listLapsDeviceIds', () => {
+    it('returns lower-cased Entra device ids, never passwords', async () => {
+      graph.get.mockResolvedValueOnce(fixtures.deviceLocalCredentials);
+      expect(await provider.listLapsDeviceIds(ctx)).toEqual({ available: true, data: ['aad-1'] });
+      expect(graph.get.mock.calls[0][1]).not.toContain('credentials');
+    });
+
+    it('maps 403 and propagates 429', async () => {
+      graph.get.mockRejectedValueOnce(new GraphApiError(403, 'Forbidden', 'no'));
+      expect(await provider.listLapsDeviceIds(ctx)).toMatchObject({ available: false, missingPermission: 'DeviceLocalCredential.ReadBasic.All' });
+      graph.get.mockRejectedValueOnce(new GraphApiError(429, 'TooManyRequests', 'slow'));
+      await expect(provider.listLapsDeviceIds(ctx)).rejects.toMatchObject({ statusCode: 429 });
+    });
+  });
+
+  describe('listEnterpriseApps', () => {
+    it('lists third-party apps and any app with consent, with delegated scopes', async () => {
+      graph.get.mockImplementation(async (_t: string, url: string) => (url.startsWith('/servicePrincipals') ? fixtures.servicePrincipals : fixtures.oauth2PermissionGrants));
+      const result = await provider.listEnterpriseApps(ctx);
+      expect(result.available && result.data).toEqual([
+        { id: 'sp-crm', displayName: 'Branchen-CRM', publisher: 'CRM GmbH', microsoftFirstParty: false, delegatedScopes: ['Mail.Read', 'User.Read', 'openid'], consentForAllUsers: true, enabled: true },
+        { id: 'sp-graph-ex', displayName: 'Graph Explorer', publisher: null, microsoftFirstParty: true, delegatedScopes: ['User.Read'], consentForAllUsers: false, enabled: true },
+      ]);
+    });
+
+    it('maps 401 and propagates 404', async () => {
+      graph.get.mockRejectedValue(new GraphApiError(401, 'InvalidAuthenticationToken', 'no'));
+      expect(await provider.listEnterpriseApps(ctx)).toMatchObject({ available: false, reason: 'permission-missing' });
+      graph.get.mockReset().mockRejectedValue(new GraphApiError(404, 'NotFound', 'gone'));
+      await expect(provider.listEnterpriseApps(ctx)).rejects.toMatchObject({ statusCode: 404 });
+    });
+  });
 });

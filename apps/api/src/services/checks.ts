@@ -95,7 +95,7 @@ function platformOf(os: string | null): RequirementDevice['platform'] {
 function intuneDevices(items: Device[]): RequirementDevice[] {
   return items
     .filter((d) => d.intune)
-    .map((d) => ({ managedDeviceId: d.intune!.managedDeviceId, azureAdDeviceId: d.azureAdDeviceId, name: d.name, platform: platformOf(d.operatingSystem), isEncrypted: d.intune!.isEncrypted }));
+    .map((d) => ({ managedDeviceId: d.intune!.managedDeviceId, azureAdDeviceId: d.azureAdDeviceId, name: d.name, platform: platformOf(d.operatingSystem), isEncrypted: d.intune!.isEncrypted, defenderOnboarded: d.defender !== null }));
 }
 
 // Exchange schreibt die Weiterleitung als "smtp:adresse"
@@ -131,15 +131,15 @@ export async function buildSecurityChecks(tenant: ManagedTenant): Promise<Securi
 
   // Basisanforderungen: Rollen, Geraete, Schutzstatus, Mobilgeraete, alle Maildomains
   const facts = getBaselineFactsProvider();
-  const devices = await getDeviceInventory(tenant)
-    .then((inv) => intuneDevices(inv.items))
-    .catch(() => null);
+  const inventory = await getDeviceInventory(tenant).catch(() => null);
+  const devices = inventory ? intuneDevices(inventory.items) : null;
   const mailDomainNames = policies.domains.available
     ? policies.domains.data.filter((d) => d.isVerified && d.supportsEmail && !d.domain.toLowerCase().endsWith('.onmicrosoft.com')).map((d) => d.domain).slice(0, MAX_MAIL_DOMAINS)
     : [];
-  const [admins, bitlockerEscrow, protection, appProtection, mailDomains] = await Promise.all([
+  const [admins, bitlockerEscrow, lapsDevices, protection, appProtection, mailDomains] = await Promise.all([
     capability(facts.listAdminAccounts(ctx)),
     capability(facts.listBitLockerEscrowedDevices(ctx)),
+    capability(facts.listLapsDeviceIds(ctx)),
     capability(facts.getProtectionStates(ctx, (devices ?? []).filter((d) => d.platform === 'windows').map((d) => d.managedDeviceId))),
     capability(facts.listAppProtectionPolicies(ctx)),
     Promise.all((mailDomainNames.length > 0 ? mailDomainNames : [tenant.primaryDomain]).map((d) => resolveMailDomain(d))),
@@ -149,6 +149,8 @@ export async function buildSecurityChecks(tenant: ManagedTenant): Promise<Securi
     admins,
     devices,
     bitlockerEscrow,
+    lapsDevices,
+    defenderSource: inventory?.defender,
     protection,
     appProtection,
     compliance: baselines && baselines.available ? baselines.data.compliance : null,

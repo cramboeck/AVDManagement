@@ -40,6 +40,8 @@ export interface RequirementDevice {
   name: string;
   platform: 'windows' | 'macos' | 'ios' | 'android' | 'other';
   isEncrypted: boolean | null;
+  // In Defender for Endpoint/Business onboarded (gleiche Entra-Geraete-ID)
+  defenderOnboarded?: boolean;
 }
 
 export interface RequirementCheckInput {
@@ -48,6 +50,9 @@ export interface RequirementCheckInput {
   admins?: CapabilityResult<AdminAccountFact[]>;
   devices?: RequirementDevice[] | null;
   bitlockerEscrow?: CapabilityResult<string[]>;
+  // Defender-Geraeteliste lesbar? (sonst ist "nicht onboarded" nicht unterscheidbar)
+  defenderSource?: CapabilityResult<unknown>;
+  lapsDevices?: CapabilityResult<string[]>;
   protection?: CapabilityResult<DeviceProtectionFact[]>;
   appProtection?: CapabilityResult<AppProtectionPolicyFact[]>;
   compliance?: CompliancePolicyInfo[] | null;
@@ -327,6 +332,43 @@ export function evaluateRequirementChecks(input: RequirementCheckInput): Securit
         missing.length === 0
           ? check(id, 'devices', title, 2, 'pass', `Fuer alle ${windows.length} verschluesselten Windows-Geraete liegt ein Schluessel in Entra.`, rec, { devices: windows.length })
           : check(id, 'devices', title, 2, 'fail', `${missing.length} verschluesselte(s) Geraet(e) ohne Schluessel in Entra: ${missing.slice(0, LIST_IN_SUMMARY).map((d) => d.name).join(', ')}.`, rec, { devices: windows.length, missing: missing.length, names: evidenceList(missing.map((d) => d.name)) })
+      );
+    }
+  }
+
+  // GER-08: EDR auf allen Computern (Intune-Geraete auch in Defender onboarded)
+  if (devices && input.defenderSource !== undefined) {
+    const id = 'edr-coverage';
+    const title = 'EDR auf allen Computern';
+    const rec = 'Alle Windows- und Mac-Geraete in Microsoft Defender for Endpoint bzw. Defender for Business onboarden (Intune > Endpunktsicherheit > Endpunkterkennung und -reaktion).';
+    if (!input.defenderSource.available) out.push(unknown(id, 'devices', title, 3, input.defenderSource, rec));
+    else if (computers.length === 0) out.push(check(id, 'devices', title, 3, 'not-applicable', 'Keine Windows- oder Mac-Geraete in Intune.', rec));
+    else {
+      const missing = computers.filter((d) => d.defenderOnboarded !== true);
+      out.push(
+        missing.length === 0
+          ? check(id, 'devices', title, 3, 'pass', `Alle ${computers.length} Computer sind in Defender onboarded.`, rec, { devices: computers.length })
+          : check(id, 'devices', title, 3, 'fail', `${missing.length} von ${computers.length} Computern ohne EDR: ${missing.slice(0, LIST_IN_SUMMARY).map((d) => d.name).join(', ')}${missing.length > LIST_IN_SUMMARY ? ' ...' : ''}.`, rec, { devices: computers.length, missing: missing.length, names: evidenceList(missing.map((d) => d.name)) })
+      );
+    }
+  }
+
+  // ID-08: LAPS - eindeutige lokale Admin-Kennwoerter, in Entra gesichert
+  if (devices && input.lapsDevices !== undefined) {
+    const id = 'laps-enabled';
+    const title = 'LAPS fuer lokale Admin-Kennwoerter';
+    const rec = 'Windows LAPS per Intune (Endpunktsicherheit > Kontoschutz) mit Sicherung in Entra ID einschalten. Hybride Geraete mit Sicherung im lokalen AD erscheinen hier nicht.';
+    const laps = input.lapsDevices;
+    const windows = devices.filter((d) => d.platform === 'windows' && d.azureAdDeviceId);
+    if (!laps.available) out.push(unknown(id, 'devices', title, 2, laps, rec));
+    else if (windows.length === 0) out.push(check(id, 'devices', title, 2, 'not-applicable', 'Keine Windows-Geraete mit Entra-ID in Intune.', rec));
+    else {
+      const saved = new Set(laps.data);
+      const missing = windows.filter((d) => !saved.has((d.azureAdDeviceId as string).toLowerCase()));
+      out.push(
+        missing.length === 0
+          ? check(id, 'devices', title, 2, 'pass', `Fuer alle ${windows.length} Windows-Geraete liegt ein LAPS-Kennwort in Entra.`, rec, { devices: windows.length })
+          : check(id, 'devices', title, 2, missing.length === windows.length ? 'fail' : 'warn', `${missing.length} von ${windows.length} Windows-Geraeten ohne LAPS-Kennwort in Entra: ${missing.slice(0, LIST_IN_SUMMARY).map((d) => d.name).join(', ')}.`, rec, { devices: windows.length, missing: missing.length, names: evidenceList(missing.map((d) => d.name)) })
       );
     }
   }

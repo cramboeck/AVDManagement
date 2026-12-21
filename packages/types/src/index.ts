@@ -1814,6 +1814,109 @@ export interface DeviceSoftwareSet {
 export type DeviceSoftwareInventory = CapabilityResult<DeviceSoftwareSet>;
 
 // ============================================
+// Sicherheitsstandard (Katalog SEC-BASELINE-KMU)
+// ============================================
+
+export type StandardArea = 'identitaet' | 'geraete' | 'mail' | 'daten' | 'web' | 'organisation' | 'verhalten' | 'notfall' | 'kunden';
+export type StandardLevel = 'basis' | 'erweitert';
+// massnahme = technisch/organisatorisch umzusetzen, regel = Verhaltensregel, dokument = gepflegte Liste
+export type StandardMeasureKind = 'massnahme' | 'regel' | 'dokument';
+export type StandardEvidenceKind = 'beleg' | 'bestaetigung' | 'register' | 'keiner';
+
+export interface StandardMeasure {
+  id: string;
+  area: StandardArea;
+  level: StandardLevel;
+  kind: StandardMeasureKind;
+  title: string;
+  description: string;
+  evidence: StandardEvidenceKind;
+  // Best-Practice-Checks, die diese Massnahme automatisch belegen (leer = nur Bestaetigung)
+  checkIds: string[];
+  // Hinweis fuer die manuelle Pruefung
+  hint: string | null;
+}
+
+export interface StandardCatalog {
+  id: string;
+  title: string;
+  version: string;
+  measures: StandardMeasure[];
+}
+
+// confirmed = erfuellt bestaetigt; not-applicable = trifft fuer diesen Kunden nicht zu (mit Begruendung)
+export type StandardAttestationStatus = 'confirmed' | 'not-applicable';
+
+export interface StandardAttestation {
+  measureId: string;
+  status: StandardAttestationStatus;
+  comment: string;
+  // Ablageort des Nachweises (z. B. Pfad im Kundenordner), kein Upload
+  evidenceRef: string | null;
+  validUntil: string | null;
+  attestedByEmail: string;
+  attestedAt: string;
+  catalogVersion: string;
+}
+
+// fulfilled = erfuellt; partial = teilweise (Check mit Warnung); open = offen; expired = Bestaetigung abgelaufen;
+// unknown = automatisch nicht pruefbar; not-applicable = trifft nicht zu
+export type StandardMeasureStatus = 'fulfilled' | 'partial' | 'open' | 'expired' | 'unknown' | 'not-applicable';
+
+export interface StandardMeasureResult {
+  measure: StandardMeasure;
+  status: StandardMeasureStatus;
+  // automatic = aus Checks; attestation = aus Bestaetigung; none = noch nichts
+  source: 'automatic' | 'attestation' | 'none';
+  checks: Array<{ id: string; title: string; status: SecurityCheckStatus; summary: string }>;
+  attestation: StandardAttestation | null;
+  // Bestaetigung laeuft innerhalb von 30 Tagen ab
+  expiresSoon: boolean;
+}
+
+export interface StandardLevelScore {
+  total: number;
+  fulfilled: number;
+  partial: number;
+  open: number;
+  notApplicable: number;
+  // erfuellt / (gesamt - nicht zutreffend); teilweise zaehlt halb
+  percent: number | null;
+}
+
+export interface StandardEvaluation {
+  catalog: { id: string; title: string; version: string };
+  generatedAt: string;
+  checksGeneratedAt: string | null;
+  results: StandardMeasureResult[];
+  score: Record<StandardLevel, StandardLevelScore>;
+}
+
+export interface StandardTenantRow {
+  tenantId: string;
+  tenantName: string;
+  basisPercent: number | null;
+  erweitertPercent: number | null;
+  openBasis: number;
+  expiringSoon: number;
+  expired: number;
+  error: string | null;
+}
+
+// Register fuer Nachweise (ORG-01 Administratoren, ORG-02 Anwendungen)
+export interface EnterpriseAppFact {
+  id: string;
+  displayName: string;
+  publisher: string | null;
+  // Microsoft-eigene App (nicht vom Kunden hinzugefuegt)
+  microsoftFirstParty: boolean;
+  // Delegierte Berechtigungen aus erteilten Consents
+  delegatedScopes: string[];
+  consentForAllUsers: boolean;
+  enabled: boolean;
+}
+
+// ============================================
 // Fakten fuer Basisanforderungen (z. B. SEC-BASELINE-KMU)
 // ============================================
 
