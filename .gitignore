@@ -4,6 +4,8 @@ node_modules/
 .pnp.js
 
 # Build outputs
+# Von Next.js je Modus neu geschrieben
+apps/web/next-env.d.ts
 dist/
 build/
 *.tsbuildinfo
