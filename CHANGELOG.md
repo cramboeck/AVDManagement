@@ -6,6 +6,13 @@ Alle nennenswerten Aenderungen an ZeroStress Cockpit. Format angelehnt an
 
 ## Unreleased
 
+### Korrigiert
+
+- SharePoint: Websites, fuer die der Nutzungsbericht die Null-GUID als
+  Site-Id liefert (Systemwebsites, verschleierte Berichte), bekommen eine
+  eindeutige Zeilen-Id (URL, sonst Position). Vorher doppelte React-Keys
+  in der Websitetabelle.
+
 ### Sicherheit
 
 - Alle `npm audit`-Hinweise geschlossen (0 offen): bullmq 6 (cron-parser und

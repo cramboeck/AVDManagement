@@ -27,6 +27,22 @@ describe('SharePointProvider', () => {
     expect(sites[1].kind).toBe('classic');
   });
 
+  it('gives every site a unique id when the report returns the empty GUID', () => {
+    const header = sitesCsv.split('\n')[0];
+    const csv = [
+      header,
+      '2026-09-23,00000000-0000-0000-0000-000000000000,https://contoso.sharepoint.com/sites/A,,False,,1,0,0,0,300,1,Group,,0,0,0,0,30',
+      '2026-09-23,00000000-0000-0000-0000-000000000000,https://contoso.sharepoint.com/sites/B,,False,,1,0,0,0,200,1,Group,,0,0,0,0,30',
+      '2026-09-23,00000000-0000-0000-0000-000000000000,,,False,,1,0,0,0,100,1,Group,,0,0,0,0,30',
+      '2026-09-23,00000000-0000-0000-0000-000000000000,,,False,,1,0,0,0,50,1,Group,,0,0,0,0,30',
+      '2026-09-23,s9,,,False,,1,0,0,0,10,1,Group,,0,0,0,0,30',
+      '2026-09-23,s9,,,False,,1,0,0,0,5,1,Group,,0,0,0,0,30',
+    ].join('\n');
+    const ids = buildSites(parseCsv(csv)).map((s) => s.siteId);
+    expect(ids).toEqual(['https://contoso.sharepoint.com/sites/A', 'https://contoso.sharepoint.com/sites/B', 'site-2', 'site-3', 's9', 's9#2']);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
   it('keeps only users who shared and merges SharePoint with OneDrive', async () => {
     expect(buildSharingUsers(parseCsv(spUsersCsv)).map((u) => u.userPrincipalName)).toEqual(['max@contoso.com']);
     const graph = {

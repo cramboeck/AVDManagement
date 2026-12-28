@@ -45,14 +45,28 @@ const TEMPLATE_LABELS: Record<string, SharePointSite['kind']> = {
   'OneDrive': 'onedrive',
 };
 
+// Der Bericht liefert fuer manche Websites (Systemwebsites, verschleierte Berichte) die Null-GUID
+const EMPTY_GUID = /^0{8}-0{4}-0{4}-0{4}-0{12}$/;
+
+// Eindeutige Zeilen-Id: echte Site-Id, sonst URL, sonst Position; Duplikate bekommen ein Suffix
+function uniqueSiteIds(sites: SharePointSite[]): SharePointSite[] {
+  const seen = new Map<string, number>();
+  return sites.map((site, index) => {
+    const base = site.siteId || `site-${index}`;
+    const count = seen.get(base) ?? 0;
+    seen.set(base, count + 1);
+    return count === 0 ? { ...site, siteId: base } : { ...site, siteId: `${base}#${count + 1}` };
+  });
+}
+
 export function buildSites(rows: Record<string, string>[]): SharePointSite[] {
-  return rows
+  const sites = rows
     .filter((r) => !/^true$/i.test(r['Is Deleted'] ?? ''))
     .map((r) => {
       const template = r['Root Web Template'] ?? '';
       const kind = TEMPLATE_LABELS[template] ?? (/OneDrive|SPSPERS/i.test(template) ? 'onedrive' : 'other');
       return {
-        siteId: r['Site Id'] || r['Site URL'] || '',
+        siteId: (r['Site Id'] && !EMPTY_GUID.test(r['Site Id']) ? r['Site Id'] : '') || r['Site URL'] || '',
         url: r['Site URL'] || null,
         kind,
         template: template || null,
@@ -70,6 +84,7 @@ export function buildSites(rows: Record<string, string>[]): SharePointSite[] {
       };
     })
     .sort((a, b) => (b.storageUsedBytes ?? 0) - (a.storageUsedBytes ?? 0));
+  return uniqueSiteIds(sites);
 }
 
 export function buildSharingUsers(rows: Record<string, string>[]): SharingUser[] {
