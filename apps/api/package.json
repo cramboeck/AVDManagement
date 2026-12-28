@@ -19,7 +19,7 @@
     "db:studio": "drizzle-kit studio"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.128.0",
+    "@anthropic-ai/sdk": "^1.25.0",
     "@azure/identity": "^4.0.0",
     "@azure/keyvault-secrets": "^4.11.2",
     "@hono/node-server": "^2.1.11",
