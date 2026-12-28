@@ -9,7 +9,7 @@
       3. .env.local pruefen und bekannte Fehlwerte korrigieren
          (Sicherung vorher, Werte werden nie ausgegeben)
       4. Postgres und Redis per Docker Compose starten, auf "healthy" warten
-      5. npm install, alte Build-Ausgaben entfernen, types und core bauen
+      5. npm ci, alte Build-Ausgaben entfernen, types und core bauen
       6. Datenbankschema anwenden (npm run db:push)
       7. Aufraeumen: verwaiste Container, unbenutzte Images, Next-Cache
       8. Optional: API und Web in eigenen Fenstern starten
@@ -343,7 +343,9 @@ Wait-Healthy 'zerostress-postgres' 90
 Wait-Healthy 'zerostress-redis' 60
 
 Write-Step 'Abhaengigkeiten installieren'
-Invoke-Native 'npm' @('install', '--no-audit', '--no-fund') 'npm install'
+# npm ci installiert exakt den Stand aus package-lock.json und aendert ihn nie;
+# npm install wuerde die Datei je nach npm-Version umschreiben und den naechsten Pull blockieren
+Invoke-Native 'npm' @('ci', '--no-audit', '--no-fund') 'npm ci'
 
 Write-Step 'types und core bauen'
 # Alte Ausgaben entfernen, damit geloeschte Quelldateien nicht als Leichen in dist/ bleiben
