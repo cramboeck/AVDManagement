@@ -211,8 +211,8 @@ Ehrlich festgehalten, damit niemand mehr erwartet, als da ist:
   Aenderungen an Routen, Navigation und Job-Registrierung.
 - **Windows 365:** Cloud PCs werden noch nicht abgefragt; sie erscheinen nur
   als Intune-Geraete.
-- **Abhaengigkeiten:** `npm audit` meldet noch mittlere Hinweise in
-  drizzle-kit (nur Entwicklungswerkzeug, nicht im Produktivbetrieb).
+- **Abhaengigkeiten:** `npm audit` ohne offene Hinweise; die CI bricht ab
+  mittlerer Schwere ab, Dependabot schlaegt Updates als Pull Request vor.
 - **Betrieb:** Anleitung fuer den Server hinter NetBird liegt vor, ist aber
   noch nicht auf dem Zielsystem durchgespielt; ein externer Pentest steht aus.
 - **Nur-Lese-App je Tenant:** Die Sperre wirkt in der Konsole. Eine

@@ -8,6 +8,14 @@ Alle nennenswerten Aenderungen an ZeroStress Cockpit. Format angelehnt an
 
 ### Sicherheit
 
+- Alle `npm audit`-Hinweise geschlossen (0 offen): bullmq 6 (cron-parser und
+  semver mit DoS-Luecken), hono 4.13.28, semver 7.8.6, aktuelles esbuild fuer
+  drizzle-kit (Override, weil auch die neueste drizzle-kit-Version noch das
+  alte esbuild mitbringt). Die API fuehrt bullmq jetzt als eigene
+  Abhaengigkeit. CI schlaegt ab mittlerer Schwere an, auch fuer
+  Entwicklungswerkzeuge; Dependabot schlaegt Updates woechentlich und
+  Sicherheitsupdates sofort als Pull Request vor.
+
 - Deaktivieren eines Teammitglieds beendet zusaetzlich sofort alle seine
   Konsolen-Sitzungen.
 

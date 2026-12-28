@@ -1,0 +1,35 @@
+# Updates und Sicherheitsupdates als Pull Requests (Sicherheitsupdates sofort, sonst woechentlich).
+# Jeder PR laeuft durch die CI (Tests, Build, npm audit); gemergt wird von Hand.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 10
+    groups:
+      # Kleine Updates gesammelt, damit nicht jede Patch-Version einen eigenen PR macht
+      minor-and-patch:
+        update-types: [minor, patch]
+    labels: [dependencies]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Berlin
+    labels: [dependencies]
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Berlin
+    labels: [dependencies]

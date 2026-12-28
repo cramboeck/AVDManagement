@@ -65,8 +65,9 @@ jobs:
       # Nach dem Build: next build legt next-env.d.ts an (nicht im Repo)
       - name: Typecheck web
         run: npm run typecheck --workspace=@zerostress/web
-      - name: Dependency audit (production, high and above)
-        run: npm audit --omit=dev --audit-level=high
+      # Auch Entwicklungswerkzeuge und mittlere Schwere: Luecken werden zeitnah geschlossen
+      - name: Dependency audit (all packages, moderate and above)
+        run: npm audit --audit-level=moderate
 
   containers:
     runs-on: ubuntu-latest
