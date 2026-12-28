@@ -320,9 +320,12 @@ Write-Info 'Docker laeuft'
 
 if ($Pull) {
     Write-Step 'git pull'
-    $dirty = @(& git status --porcelain)
+    # Nur geaenderte versionierte Dateien blockieren; unversionierte ueberschreibt git pull nicht
+    $dirty = @(& git status --porcelain --untracked-files=no)
     if ($dirty.Count -gt 0) {
-        Stop-Deploy 'Es gibt lokale Aenderungen. Erst committen oder mit "git stash" beiseitelegen.'
+        Write-Info 'Geaenderte Dateien:'
+        foreach ($line in $dirty) { Write-Info ('  ' + $line) }
+        Stop-Deploy 'Es gibt lokale Aenderungen (siehe oben). Erst committen, mit "git stash" beiseitelegen oder bei erzeugten Dateien mit "git checkout -- <datei>" verwerfen.'
     }
     Invoke-Native 'git' @('pull', '--ff-only') 'git pull'
     Write-Info ('Stand: ' + (& git log --oneline -1))
